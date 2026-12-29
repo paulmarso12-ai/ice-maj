@@ -2,6 +2,7 @@
 // et le panneau « Tes annonces sont prêtes » tant que l'extension n'est pas là.
 import { itemsDe, majLot, libresDe } from './etat.js';
 import { plur, euro } from './ui.js';
+import { dansFile } from '../prets.js';
 const $ = s => document.querySelector(s), site = () => window.iceSite;
 const nomDeBase = n => /^Lot \d+ · /.test(n || '');
 
@@ -11,7 +12,7 @@ export function barreLot(l, n) {
   const its = itemsDe(l.id), total = its.length, photos = its.reduce((s, i) => s + i.photoIds.length, 0) + n.libres;
   b.hidden = !total && !n.libres;
   $('#lotTabs [data-v="tableau"]').innerHTML = `Annonces <small>${total}</small>`; $('#lotTabs [data-v="groupes"]').innerHTML = `Photos<span> par article</span> <small>${photos}</small>`;
-  const e = [n.analyse && total ? `<span>${total - n.analyse}/${total} écrites</span>` : '', n.trancher ? `<span class="q">${n.trancher} à vérifier</span>` : '', n.prete ? `<span class="ok">${plur(n.prete, 'prête')}</span>` : '', n.publiee ? `<span>${n.publiee} en ligne</span>` : ''].filter(Boolean);
+  const f = dansFile(l.id), e = [n.analyse && total ? `<span>${total - n.analyse}/${total} écrites</span>` : '', n.trancher ? `<span class="q">${n.trancher} à vérifier</span>` : '', n.prete > f ? `<span class="ok">${plur(n.prete - f, 'prête')}</span>` : '', f ? `<span>${f} dans la file</span>` : '', n.publiee ? `<span>${n.publiee} en ligne</span>` : ''].filter(Boolean);
   $('#lotEtapes').innerHTML = e.join('<i>→</i>');
   prete(l, n); nommer(l, n);
 }
@@ -25,7 +26,7 @@ function nommer(l, n) {
 }
 
 function prete(l, n) {
-  const p = $('#lotPret'), on = !!n.prete && !n.trancher && !n.analyse && !n.libres; p.hidden = !on; if (!on) return;
+  const p = $('#lotPret'), on = n.prete > dansFile(l.id) && !n.trancher && !n.analyse && !n.libres; p.hidden = !on; if (!on) return;
   const val = plur(n.prete, 'annonce est prête', 'annonces sont prêtes'), t = n.prete > 1 ? `Tes ${val}` : 'Ton annonce est prête';
   const avec = !!site()?.ext, essai = !avec && sessionStorage.getItem('ice-cherche-ext');
   document.body.classList.toggle('sans-ext', !avec);

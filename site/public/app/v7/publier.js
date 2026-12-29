@@ -1,7 +1,8 @@
 import { cube } from '../glace.js';
+import { fileDe, photosAFaire, sansAttendre } from '../prets.js';
 import { petit, prevuTotal } from '../benefice.js';
 // ICE v7.0 – « Préparer la publication » (ton avis, compte, brouillon ou en ligne, espacement) et suivi en direct
-import { C, S, sauver, majLot, lotActuel, itemsDe, pret, photosDe } from './etat.js';
+import { C, S, sauver, majLot, lotActuel, itemsDe, pret, photosDe, etape } from './etat.js';
 import { defautDe } from '../ajouts.js';
 import { lireAilleurs, casesPublier, publierSur } from '../ailleurs.js';
 import { modal, esc, euro, heure, plur, send, toast } from './ui.js';
@@ -50,15 +51,17 @@ export function finFile(n, { pas, jour, deja = 0, plage = null, depuis = Date.no
 }
 
 // Étape 2 : où et comment ça part
-async function etapeEnvoi(lot, prets) {
+async function etapeEnvoi(lot, tous) {
   const st = S();
   const autres = S().modeTest ? [] : await lireAilleurs(); const [ci, jour, qs] = await Promise.all([send({ type: 'compteInfo' }), send({ type: 'publishedToday' }), send({ type: 'queueStatus' })]);
   const cv = ci?.compteVinted, frais = cv && Date.now() - cv.ts < 45 * 60000, q = qs?.queue || {};
-  const enCours = q.running || q.current;
+  const enCours = q.running || q.current, pris = fileDe(q), prets = tous.filter(i => !pris.has(i.id));
+  if (!prets.length) { toast('Elles sont déjà dans la file.'); return; }
+  const reste = itemsDe(lot.id).filter(i => ['trancher', 'analyse'].includes(etape(i))).length;
   const o = { ou: st.publierEn || 'ligne', esp: st.pubEspacement ?? 3, jour: Number(st.pubJour) || Number(st.maxParJour) || 10, h: st.pubHeures || '' };
   const PLAGES = [['', 'À toute heure'], ['9-21', '9 h à 21 h'], ['18-22', '18 h à 22 h']], plage = () => o.h ? o.h.split('-').map(Number) : null;
   const parJour = [...new Set([5, 10, 15, 20, o.jour])].sort((a, b) => a - b);
-  const sel = new Set(prets.map(i => i.id));
+  const sel = new Set((prets.length > 1 ? prets.filter(i => !photosAFaire(i)) : prets).map(i => i.id));
   const min = Math.max(1, Number(st.delaiMin) || 3), max = Math.max(min, Number(st.delaiMax) || 8);
   const v = modal({ titre: `Publier`, classe: 'publier', corps: `
     <div class="pub-sec">
@@ -67,8 +70,9 @@ async function etapeEnvoi(lot, prets) {
     ${autres.length ? casesPublier(st) : ''}<details class="pub-opt"><summary>Options <span class="muted" id="pubOpt"></span></summary><div class="pub-sec"><div class="lbl">Où</div><div class="chips one" data-o="ou"><button type="button" data-v="ligne">En ligne</button><button type="button" data-v="brouillon">Brouillon</button></div><p class="muted" id="pubOuTxt"></p></div>
     <div class="pub-sec"><div class="lbl">Une annonce toutes les</div><div class="chips one" data-o="esp">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n} min</button>`).join('')}<button type="button" data-v="0">Au hasard (${min} à ${max} min)</button></div></div><div class="pub-sec"><div class="lbl">Au plus par jour</div><div class="chips one" data-o="jour">${parJour.map(n => `<button type="button" data-v="${n}">${n}</button>`).join('')}</div></div><div class="pub-sec"><div class="lbl">Entre</div><div class="chips one" data-o="h">${PLAGES.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div></div></details><p id="pubEta"></p>
     <div class="pub-sec"><div class="lbl">Annonces <span id="pubNb"></span> <a href="#" id="pubTout" class="muted">tout cocher / décocher</a><span class="bn" id="pubBn"></span></div>
-      <div class="pub-liste">${prets.map(i => { const p = photosDe(i).find(x => !x.masquee); return `<label class="pl"><input type="checkbox" data-id="${esc(i.id)}" checked>${p ? `<img src="${X().thumbUrl(p)}" alt="">` : '<span class="ph0"></span>'}<span class="t">${esc(i.fields.titre || '')}<small class="muted">${esc([i.fields.taille_fr || i.fields.taille, i.fields.etat].filter(Boolean).join(' · '))}${i.reposts ? ' · republication' : ''}</small>${defautDe(i) ? `<small class="def">Défaut : ${esc(defautDe(i))}</small>` : ''}</span><b>${euro(i.fields.prix_conseille)}${petit(i, Number(i.fields.prix_conseille))}</b></label>`; }).join('')}</div></div>
+      <div class="pub-liste">${prets.map(i => { const p = photosDe(i).find(x => !x.masquee); return `<label class="pl"><input type="checkbox" data-id="${esc(i.id)}" ${sel.has(i.id) ? 'checked' : ''}>${p ? `<img src="${X().thumbUrl(p)}" alt="">` : '<span class="ph0"></span>'}<span class="t">${esc(i.fields.titre || '')}<small class="muted">${esc([i.fields.taille_fr || i.fields.taille, i.fields.etat].filter(Boolean).join(' · '))}${i.reposts ? ' · republication' : ''}</small>${photosAFaire(i) ? '<small class="q">Il manque sa photo faite par ICE. Coche-la pour ne pas attendre.</small>' : ''}${defautDe(i) ? `<small class="def">Défaut : ${esc(defautDe(i))}</small>` : ''}</span><b>${euro(i.fields.prix_conseille)}${petit(i, Number(i.fields.prix_conseille))}</b></label>`; }).join('')}</div></div>
     ${st.modeTest ? `<div class="warn"><b>Mode test activé</b> : ICE remplit la 1re annonce dans un onglet Vinted SANS la publier, pour que tu vérifies. <button type="button" class="btn" id="pubSansTest">Désactiver le mode test</button></div>` : ''}
+    ${reste ? `<p class="muted pub-reste">${reste > 1 ? `Les ${reste} autres restent dans le lot : tu les publies quand elles sont prêtes.` : 'L\'autre reste dans le lot : tu la publies quand elle est prête.'}</p>` : ''}
     ${enCours ? `<div class="info">Une publication est déjà en cours (${q.ids?.length || 0} en attente) : ces annonces passeront à la suite.</div>` : ''}`,
     pied: `<button type="button" class="btn" data-x>Annuler</button><button type="button" class="btn primary big" id="pubGo"></button>` });
   const maj = () => {
@@ -92,8 +96,9 @@ async function etapeEnvoi(lot, prets) {
     for (const i of choisies) { i.status = 'prete'; i.tranche = true; i.publierEn = o.ou; await X().db.put('items', i); }
     await sauver({ pubEspacement: o.esp, publierEn: o.ou, pubJour: o.jour, pubHeures: o.h });
     const ids = (S().modeTest ? choisies.slice(0, 1) : choisies).map(i => i.id);
-    const r = enCours ? await send({ type: 'queueAjouter', itemIds: ids, parJour: o.jour, heures: plage() }) : await send({ type: 'queueStart', itemIds: ids, espacement: o.esp, lotId: lot.id, publierEn: o.ou, parJour: o.jour, heures: plage() });
+    const qn = (await send({ type: 'queueStatus' }))?.queue; const r = enCours || qn?.running || qn?.current ? await send({ type: 'queueAjouter', itemIds: ids, parJour: o.jour, heures: plage() }) : await send({ type: 'queueStart', itemIds: ids, espacement: o.esp, lotId: lot.id, publierEn: o.ou, parJour: o.jour, heures: plage() });
     if (r?.error) throw new Error(r.error);
+    await sansAttendre(ids);
     const aussi = v.$$('[data-aussi]').filter(x => x.checked).map(x => x.dataset.aussi); if (autres.length) await sauver({ ...(autres.includes('lbc') ? { pubLbc: aussi.includes('lbc') } : {}), ...(autres.includes('ebay') ? { pubEbay: aussi.includes('ebay') } : {}) });
     v.fermer(); await X().load(); if (aussi.length) setTimeout(async () => { for (const s of aussi) await publierSur(s, ids); }, 1500);
     toast(S().modeTest ? 'Test lancé : regarde l\'onglet Vinted qui s\'ouvre (rien n\'est publié).' : enCours ? `${plur(ids.length, 'annonce ajoutée', 'annonces ajoutées')} à la file.` : `C'est parti : ${plur(ids.length, 'annonce')} ${o.ou === 'brouillon' ? 'en brouillon' : 'en ligne'}, une toutes les ${o.esp || `${min} à ${max}`} min.`);

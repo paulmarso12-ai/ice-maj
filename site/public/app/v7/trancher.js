@@ -7,6 +7,7 @@ import { pivoterPhoto } from './photos.js';
 import { apresChangement } from './templates.js';
 import { choisirTaille, ouvrirFiche, ficheOuverte } from './fiche.js';
 import { ouvrirPublication } from './publier.js';
+import { aPublier, nbAPublier, texteBouton } from '../prets.js';
 import { defautDe } from '../ajouts.js';
 import { garder, separer, supprimer, tailleDe, chemin, vu } from './articles.js';
 
@@ -173,8 +174,8 @@ export function ouvrirTrancher(ids = []) {
   // ---------- Fin ----------
   function fin() {
     st.id = ''; st.q = ''; st.o = null; const n = compter(lot), l = aFaire().filter(i => passees.has(i.id)); page.className = 'vf-page fin' + (calme() ? '' : ' entre');
-    page.innerHTML = l.length ? `<div class="vf-fin"><h2>Il reste ${plur(l.length, 'annonce')} à vérifier</h2><p>${plur(n.prete, 'prête')}</p><div class="vf-pl">${l.map(i => `<div>${photosDe(i)[0] ? `<img src="${X().thumbUrl(photosDe(i)[0])}" alt="">` : ''}<span><b>${esc(i.fields.titre || i.apercu)}</b><small>${esc(X().questions(i).join(' · '))}</small></span><button type="button" class="vf-lien" data-suppr="${esc(i.id)}">Supprimer</button></div>`).join('')}</div><div class="vf-act"><button type="button" class="btn" data-lot>Retour au lot</button><button type="button" class="btn primary" data-reprendre>${l.length > 1 ? 'Reprendre les annonces passées' : 'Reprendre l\'annonce passée'}</button></div></div>`
-      : `<div class="vf-fin"><span class="vf-rond">${ic('ok')}</span><h2>Tout est vérifié</h2><p>${n.analyse ? `ICE écrit encore ${plur(n.analyse, 'annonce')}. S'il a une question, elle arrive ici.` : st.faits ? plur(st.faits, 'prête de plus', 'prêtes de plus') : ''}</p><div class="vf-act"><button type="button" class="btn" data-lot>Retour au lot</button>${n.prete ? `<button type="button" class="btn primary" data-pub>Publier (${n.prete})</button>` : ''}</div></div>`;
+    page.innerHTML = l.length ? `<div class="vf-fin"><h2>Il reste ${plur(l.length, 'annonce')} à vérifier</h2><p>${plur(n.prete, 'prête')}</p><div class="vf-pl">${l.map(i => `<div>${photosDe(i)[0] ? `<img src="${X().thumbUrl(photosDe(i)[0])}" alt="">` : ''}<span><b>${esc(i.fields.titre || i.apercu)}</b><small>${esc(X().questions(i).join(' · '))}</small></span><button type="button" class="vf-lien" data-suppr="${esc(i.id)}">Supprimer</button></div>`).join('')}</div><div class="vf-act"><button type="button" class="btn" data-lot>Retour au lot</button><button type="button" class="btn primary" data-reprendre>${l.length > 1 ? 'Reprendre les annonces passées' : 'Reprendre l\'annonce passée'}</button>${aPublier(lot).length ? `<button type="button" class="btn" data-pub>${texteBouton(nbAPublier(lot), true)}</button>` : ''}</div></div>`
+      : `<div class="vf-fin"><span class="vf-rond">${ic('ok')}</span><h2>Tout est vérifié</h2><p>${n.analyse ? `ICE écrit encore ${plur(n.analyse, 'annonce')}. S'il a une question, elle arrive ici.` : st.faits ? plur(st.faits, 'prête de plus', 'prêtes de plus') : ''}</p><div class="vf-act"><button type="button" class="btn" data-lot>Retour au lot</button>${aPublier(lot).length ? `<button type="button" class="btn primary" data-pub>${texteBouton(nbAPublier(lot), !!n.analyse)}</button>` : ''}</div></div>`;
     tete(); X().renderBientot(50); clearInterval(veille);
     if (n.analyse) veille = setInterval(() => { if (!v.isConnected) return clearInterval(veille); if (aFaire().some(i => !passees.has(i.id))) { clearInterval(veille); suite(); } else if (compter(lot).analyse !== n.analyse) { clearInterval(veille); fin(); } }, 900);
   }

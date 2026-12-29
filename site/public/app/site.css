@@ -75,7 +75,6 @@ header .ver,header .top-pill,header nav,.top-maj,#aide7{display:none!important}
 /* Un lot */
 #pipeline,#lotDate,#btnDisle,.queuebar,.lothead~.toolbar,#vLot>.toolbar,.lotpanels{display:none!important}
 .lot-options .lotpanels,.lot-prep .lotpanels{display:grid!important;grid-template-columns:1fr!important}
-#btnTrancher:not([hidden])~#btnPreparer{display:none}
 .lothead{margin:0 0 26px!important;row-gap:14px!important}
 .lothead .retour{flex:0 0 100%;color:var(--mut)!important;font-size:14px}
 .lotnom{font-size:28px!important;font-weight:650!important;letter-spacing:-.015em;padding:2px 0!important;flex:1;min-width:0!important;max-width:none!important;text-overflow:ellipsis}
@@ -108,7 +107,7 @@ header .ver,header .top-pill,header nav,.top-maj,#aide7{display:none!important}
 #tableau .tb7 tr.sec.q td{color:var(--q)!important}
 #tableau .tb7 tr.sec:first-child td,#tableau .tb7 tr:has(th)+tr.sec td{padding-top:0!important}
 /* le bouton de la section ne répète pas celui du haut */
-.tb7 tr.sec [data-go="trancher"],#vLot:has(#btnTrancher[hidden]) .tb7 tr.sec [data-go="publier"]{display:none}
+.tb7 tr.sec [data-go]{display:none}
 .tb7 tr.sec [data-go="publier"]{background:none!important;border:0!important;color:var(--ice)!important;box-shadow:none!important;padding:0!important;margin:0!important}
 
 /* Publier */
@@ -339,7 +338,7 @@ body:not([data-ecran="lots"]) .bas{display:none}
 
 @media(max-width:900px){.vf-page{grid-template-columns:1fr;grid-template-rows:36vh minmax(0,1fr)}.vf-g{border:0;border-bottom:1px solid var(--bd-2);padding:10px 14px}.vf-d{padding:16px 16px 24px}.vf-grille{grid-template-columns:repeat(4,1fr)}.vf-aide,.vf-tt kbd{display:none}.vf-h{padding:0 12px;gap:10px}}
 @media(max-width:760px){
-  #lotBar{top:56px}#lotBar>div{flex-wrap:wrap;gap:0 12px;padding-bottom:10px}#lotTabs{min-height:46px;flex:1}#lotTabs button{padding:0 8px!important;font-size:14px}#lotEtapes{order:3;margin:0;font-size:13px}#lotBar .lotactions{order:4;width:auto;margin-left:auto}#lotBar .lotactions>.btn.primary{flex:none}
+  #lotBar{top:56px}#lotBar>div{flex-wrap:wrap;gap:0 12px;padding-bottom:10px}#lotTabs{min-height:46px;flex:1}#lotTabs button{padding:0 8px!important;font-size:14px}#lotEtapes{order:3;margin:0;font-size:13px}#lotBar .lotactions{order:4;width:auto;margin-left:auto}#lotBar .lotactions>.btn.primary{flex:none}#lotBar .lotactions:has(#btnTrancher:not([hidden])~#btnPreparer:not([hidden])){width:100%}#lotBar .lotactions>#btnTrancher,#lotBar .lotactions>#btnPreparer{flex:1;padding-left:10px;padding-right:10px;white-space:nowrap}
   .t-def{overflow:visible;margin:0;padding:0}.tb8,.tb8 tbody{display:block;min-width:0}.t-tete{display:none}.tb8 .sec{display:flex;align-items:center}.tb8 .sec td{border:0}.tb8 tr[data-id]{display:grid;grid-template-columns:30px 60px minmax(0,1fr) auto;border-bottom:1px solid var(--bd-2);padding:12px 0}.tb8 tr[data-id] td{border:0;padding:0 4px;background:none!important}.t-ph img:nth-child(n+2),.tb8 td:nth-child(n+6){display:none}.t-ti{grid-column:3}.t-px{grid-column:4;width:74px}.t-ta{grid-column:3}.t-act{opacity:1}.attend td:nth-child(3){grid-column:3/5}.t-cols,.t-outils input{display:none}
   .g-p,.g-plus{width:84px;height:110px}.g-avec,.g-x{opacity:1}.bas{left:12px;right:12px;transform:none}@keyframes bas{from{opacity:0}}
 }

@@ -7,6 +7,7 @@ import { rendreTableau, barre as barreChoix } from './tableau.js';
 import { rendreGroupes, barre as barrePhotos } from './groupes.js';
 import { barreLot } from './lot.js';
 import { ouvrirPublication, majBanniere } from './publier.js';
+import { aPublier, nbAPublier, texteBouton } from '../prets.js';
 import { coutParType } from '../achats.js';
 import { ouvrirEtiquettes } from '../etiquettes.js';
 import { dessinerGlace, dessinerVentes, glaconCarte, gainCarte } from '../glace.js';
@@ -297,7 +298,7 @@ function entete() {
   $$('#pipeline .pp').forEach(b => b.onclick = () => { sauver({ vue7: 'tableau', table7: { ...(S().table7 || {}), filtre: b.dataset.e === 'analyse' ? 'tout' : b.dataset.e } }); renderVue(); });
   // v7.2 : une seule action principale, celle de l'étape suivante ; « Dis-le à ICE » reste discret
   const bt = $('#btnTrancher'); bt.textContent = `Vérifier (${n.trancher})`; bt.disabled = !n.trancher; bt.hidden = !n.trancher; bt.classList.remove('alerte'); bt.classList.toggle('primary', !!n.trancher);
-  const bp = $('#btnPreparer'); bp.textContent = `Publier (${n.prete})`; bp.disabled = !n.prete; bp.hidden = !n.prete; bp.classList.toggle('primary', !n.trancher && !!n.prete);
+  const bp = $('#btnPreparer'); const np = nbAPublier(l.id); bp.textContent = texteBouton(np, n.trancher + n.analyse > 0 || !!n.libres || np < aPublier(l.id).length); bp.disabled = !np; bp.hidden = !np; bp.classList.toggle('primary', !n.trancher && !!np);
   const vide = !n.total && !n.libres;
   $('#lotVide').hidden = !vide;
   $('#lotQ').open = vide || ($('#lotQ').open && !$('#lotQ').dataset.auto);

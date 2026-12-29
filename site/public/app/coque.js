@@ -1,4 +1,5 @@
 // Site ICE : barre du haut, menus, état du lien avec l'extension, fenêtre d'installation.
+import { initPrets } from './prets.js';
 import { initComptes, dessinerChoix } from './comptes.js';
 import { initProxy } from './proxy.js';
 import { ouvrirDiscussions, initDiscussions, discussionsPretes } from './discussions.js';
@@ -63,7 +64,6 @@ const COTE = {
 };
 // Tout ce qui n'est pas l'étape suivante d'un lot
 const LOT = [
-  ['Publier celles qui sont prêtes', () => $('#btnPreparer').click()],
   ['Ajouter un dossier', () => $('#pickDir').click()],
   ['Ajouter des photos', () => $('#pickFiles').click()],
   ['Depuis mon téléphone', () => $('#btnTel').click()],
@@ -123,10 +123,10 @@ export function initCoque() {
   const fin = document.createElement('button'); fin.type = 'button'; fin.className = 'btn primary'; fin.id = 'btnOptFin'; fin.textContent = 'Terminé'; fin.onclick = () => { document.body.classList.remove('lot-options'); scrollTo(0, 0); };
   $('.lotactions').append(l, fin);
   l.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) LOT[b.dataset.i][1](); });
-  deroulant(l.firstChild, l.lastChild, () => { const p = $('#btnPreparer'); l.querySelector('[data-i="0"]').hidden = p.hidden || p.disabled || !!p.offsetParent; [...l.querySelectorAll('[data-i]')].find(b => /d'origine/.test(b.textContent)).hidden = !photosIADuLot(lotActuel()?.id).length; });
+  deroulant(l.firstChild, l.lastChild, () => { [...l.querySelectorAll('[data-i]')].find(b => /d'origine/.test(b.textContent)).hidden = !photosIADuLot(lotActuel()?.id).length; });
   const n = document.createElement('nav'); n.id = 'cote'; n.setAttribute('aria-label', 'Rubriques'); $('main').prepend(n);
   n.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; COTE[n.dataset.c].flatMap(x => x[1]).find(x => x[0] === b.dataset.c)[3](); scrollTo(0, 0); marquer(); });
-  comptes(); initPreparer(); initPortees(); initDoubles(); initAidePanneau(); initArgent(); initJournal(); initApercu(); initMiseAJour(); initDressing(); initDiscussions(); initComptes(); initProxy(); initApi(); addEventListener('ice-api', marquer); initRecuperer().catch(console.error); initPassage().catch(console.error);
+  comptes(); initPreparer(); initPrets(); initPortees(); initDoubles(); initAidePanneau(); initArgent(); initJournal(); initApercu(); initMiseAJour(); initDressing(); initDiscussions(); initComptes(); initProxy(); initApi(); addEventListener('ice-api', marquer); initRecuperer().catch(console.error); initPassage().catch(console.error);
   new MutationObserver(m => { if (m.some(x => !x.target.closest('#choixCompte,#mesComptes,#cote,#lotQ,#uploadBar,#apercu'))) marquer(); }).observe($('main'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
   marquer(); etatLien(); if (site.ext) suivreProfil();
   addEventListener('ice-installer', installer);
