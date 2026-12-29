@@ -207,3 +207,15 @@ body.v7-avec-panneau .v7-toast,body:has(.dr-barre:not([hidden])) .v7-toast{botto
 .doubles .v7-mf .vf-lien{margin-right:auto}
 @media(max-width:560px){.do-p img{width:78px;height:98px}.do-a>div{grid-template-columns:1fr 1fr}}
 .ac-solde:has([data-a=retirer]){display:flex;align-items:center;padding-right:22px}.ac-solde:has([data-a=retirer]) .ac-l{flex:1;min-width:0}
+
+/* Portée / Améliorer sur chaque photo, Publier au bout de chaque article */
+.ph-ia{position:absolute;left:0;right:0;bottom:0;z-index:2;height:28px;display:flex;background:rgba(8,10,13,.82);color:#fff}
+.ph-ia button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:#fff;font:inherit;font-size:11.5px;font-weight:500;padding:0 3px;cursor:pointer;white-space:nowrap}.ph-ia button+button{border-left:1px solid rgba(255,255,255,.22)}
+.fp .ph-ia svg{display:none}.ph-ia svg{width:13px;height:13px;flex:none}.ph-ia button:hover{background:var(--ice);color:var(--on-ice)}.ph-ia button:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}.ph-ia.fait{align-items:center;justify-content:center;font-size:11.5px}
+.g-p{width:138px;height:182px}.g-plus{width:138px;height:182px}.g-p:has(.ph-ia) small{bottom:28px}.fp:has(.ph-ia) .fp-t{bottom:28px}
+.pub1{white-space:nowrap;min-height:34px!important;height:34px;padding:0 14px!important;font-size:13.5px!important}.pub1:not(.non):not(.dite){border-color:var(--ice)!important;color:var(--ice)!important;background:none!important}.pub1:not(.non):not(.dite):hover{background:var(--ice)!important;color:var(--on-ice)!important}.pub1.non{border-color:transparent!important;background:var(--q-l)!important;color:var(--q-txt)!important}.pub1.dite{display:inline-flex;align-items:center;color:var(--mut);padding:0!important}
+.g-h .pub1{margin-left:12px}.fi-f .pub1{height:auto}.fi-doux{margin:0 0 12px;font-size:13.5px}
+.tb8 th:last-child{width:158px!important}.tb8 .t-pub{text-align:right;position:sticky;right:0;background:var(--surface)}
+.t-act{opacity:1;flex-wrap:wrap;row-gap:4px}.tq.doux{background:var(--surface-3);color:var(--txt-2)}
+@media(max-width:760px){.g-p,.g-plus{width:126px;height:166px}.ph-ia svg{display:none}.tb8 td.t-pub{display:block;grid-column:3/5;position:static;text-align:left;padding-top:8px!important}.g-h{flex-wrap:wrap}}
+@media(max-width:760px){#lotEtapes{flex-wrap:wrap;row-gap:2px;white-space:normal}}

@@ -4,7 +4,10 @@ import { esc, plur, toast, modal, loupe } from './ui.js';
 import { ouvrirFiche } from './fiche.js';
 import { pivoterPhoto, rangerPhotosItem } from './photos.js';
 import { glisser, enGlisse } from '../glisser.js';
-import { remettreOriginale, aRemettre } from '../portees.js';
+import { remettreOriginale, aRemettre, outilsPhoto, refairePhoto } from '../portees.js';
+import { boutonPub } from '../prets.js';
+import { ouvrirPublication } from './publier.js';
+import { ouvrirTrancher } from './trancher.js';
 import { separer, deplacer, deplacerIci, nouvelArticle, supprimer, garder, vu, modifiable } from './articles.js';
 
 const X = () => C.ctx, $ = s => document.querySelector(s), PAGE = 60;
@@ -15,13 +18,13 @@ const titre = it => it.fields.titre || it.apercu || 'Article';
 
 function vignette(p, n, it) {
   const ia = it && aRemettre(p) ? p.generated === 'portee' ? 'portée' : 'améliorée' : '';
-  return `${n ? '<button type="button" class="g-coupe" data-coupe title="Couper ici : la suite devient un autre article"><span>Couper ici</span></button>' : ''}<span class="g-p${ia ? ' ia' : ''}${choix.has(p.id) ? ' on' : ''}${p.masquee ? ' masq' : ''}" draggable="true" data-pid="${esc(p.id)}"><img src="${X().thumbUrl(p)}" alt="" loading="lazy"><button type="button" class="g-ch" data-prend aria-pressed="${choix.has(p.id)}" aria-label="Choisir cette photo"></button>${ia || (it && !n) ? `<small>${it && !n ? 'Principale' : ia}</small>` : ''}${ia ? '<button type="button" class="remettre" data-remettre>Remettre ma photo</button>' : ''}<button type="button" class="g-x" data-retire aria-label="${it ? 'Retirer de cet article' : 'Supprimer'}">✕</button></span>`;
+  return `${n ? '<button type="button" class="g-coupe" data-coupe title="Couper ici : la suite devient un autre article"><span>Couper ici</span></button>' : ''}<span class="g-p${ia ? ' ia' : ''}${choix.has(p.id) ? ' on' : ''}${p.masquee ? ' masq' : ''}" draggable="true" data-pid="${esc(p.id)}"><img src="${X().thumbUrl(p)}" alt="" loading="lazy"><button type="button" class="g-ch" data-prend aria-pressed="${choix.has(p.id)}" aria-label="Choisir cette photo"></button>${ia || (it && !n) ? `<small>${it && !n ? 'Principale' : ia}</small>` : ''}${it ? outilsPhoto(p) : ''}<button type="button" class="g-x" data-retire aria-label="${it ? 'Retirer de cet article' : 'Supprimer'}">✕</button></span>`;
 }
 function bloc(it, k, tous) {
   const ph = photosDe(it).filter(p => p.generated !== 'mesures'), d = douteux(it), hors = [...choix].filter(id => !it.photoIds.includes(id)).length;
   const lien = ph.length <= 2 ? `<span class="g-avec">${k ? '<button type="button" data-avec="-1">Va avec l\'article d\'avant</button>' : ''}${k < tous.length - 1 ? '<button type="button" data-avec="1">Va avec l\'article d\'après</button>' : ''}</span>` : '';
   return `<div class="g-a${d ? ' doute' : ''}" data-id="${esc(it.id)}"><div class="g-h"><b>${k + 1}</b><button type="button" class="g-t" data-fiche>${esc(titre(it))}</button><span class="muted">${plur(ph.length, 'photo')}</span>${it.enCours ? '<span class="muted">ICE écrit…</span>' : it.photosChangees ? '<button type="button" class="tq" data-refaire>Photos changées, réécrire</button>' : ''}${lien}
-      ${hors ? `<button type="button" class="btn g-ici" data-ici>Déplacer ici (${hors})</button>` : ''}<details class="g-m"><summary aria-label="Autres actions">⋯</summary><div class="pop"><button type="button" data-m="ranger">Ranger les photos</button><button type="button" data-m="tout">Tout choisir</button><button type="button" data-m="rot-">Pivoter tout à gauche</button><button type="button" data-m="rot">Pivoter tout à droite</button><button type="button" data-m="suppr">Supprimer l'article</button></div></details></div>
+      ${hors ? `<button type="button" class="btn g-ici" data-ici>Déplacer ici (${hors})</button>` : ''}<details class="g-m"><summary aria-label="Autres actions">⋯</summary><div class="pop"><button type="button" data-m="ranger">Ranger les photos</button><button type="button" data-m="tout">Tout choisir</button><button type="button" data-m="rot-">Pivoter tout à gauche</button><button type="button" data-m="rot">Pivoter tout à droite</button><button type="button" data-m="suppr">Supprimer l'article</button></div></details>${boutonPub(it)}</div>
     ${d ? `<p class="g-d">ICE hésite : ${esc(it.doute)} <button type="button" class="btn" data-bon>Elles vont ensemble</button></p>` : ''}
     <div class="g-l">${ph.map((p, n) => vignette(p, n, it)).join('')}<button type="button" class="g-plus" data-plus>＋<small>Ajouter</small></button></div></div>`;
 }
@@ -56,7 +59,8 @@ function brancher(G) {
     if ('grouper' in d) return X().busy(b, () => X().travailler());
     if (d.a === 'neuf') { const ids = [...choix]; choix.clear(); return nouvelArticle(ids, lotVu); }
     if ('prend' in d) return basculer(p.id, e.shiftKey);
-    if ('remettre' in d) return remettreOriginale(p);
+    if ('remettre' in d) return remettreOriginale(p); if (d.photoIa) return refairePhoto(p, d.photoIa);
+    if ('pub1' in d) return ouvrirPublication([i.id]); if ('verif1' in d) return ouvrirTrancher([i.id]);
     if ('retire' in d && p) {
       if (i && aRemettre(p)) return remettreOriginale(p); // retirer une photo d'ICE remet la vraie
       if (!i) { await X().db.del('photos', p.id); X().photos = X().photos.filter(x => x !== p); return X().render(); }

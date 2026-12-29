@@ -3,10 +3,27 @@
 // Posée dans l'écran de préparation (lot.html) ; ici, pour un lot déjà commencé qui n'a pas encore de réponse.
 import { C, S, lotActuel, majLot, sauver, itemsDe, photosDe, compter, libresDe } from './v7/etat.js';
 import { esc, plur, toast, modal } from './v7/ui.js';
+import { photoEnCours } from './prets.js';
 const $ = s => document.querySelector(s), aFaire = i => i.status === 'brouillon' || i.status === 'prete';
 const demande = m => chrome.runtime.sendMessage(m).catch(e => ({ error: e.message }));
 const photosIA = () => { const r = C.ctx.restePhotos?.(); return !!r && !r.premium; };
 export const aRemettre = p => (p?.generated === 'portee' || p?.generated === 'ameliorer') && !!p.from && !!C.ctx.photoParId(p.from);
+// Sur chaque photo : « Portée » et « Améliorer », toujours visibles ; ou le retour à la vraie photo
+const TRAITS = { portee: 'M12 4a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 12 4zM6 20v-3.5a4.5 4.5 0 0 1 4.5-4.5h3a4.5 4.5 0 0 1 4.5 4.5V20', ameliorer: 'M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8zM19 4v3M17.5 5.5h3' };
+const encours = new Set(); // photos en train d'être refaites sur cette page
+export function outilsPhoto(p) {
+  if (aRemettre(p)) return '<button type="button" class="remettre" data-remettre>Remettre ma photo</button>';
+  if (p.generated) return '';
+  if (encours.has(p.id) || photoEnCours(p)) return '<span class="ph-ia fait" role="status">ICE s\'en occupe…</span>';
+  return `<span class="ph-ia">${[['portee', 'Portée'], ['ameliorer', 'Améliorer']].map(([k, t]) => `<button type="button" data-photo-ia="${k}" aria-label="${k === 'portee' ? 'En faire une photo portée' : 'Améliorer cette photo'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${TRAITS[k]}"/></svg>${t}</button>`).join('')}</span>`;
+}
+export async function refairePhoto(p, mode) {
+  if (encours.has(p.id)) return; const r = C.ctx.restePhotos?.(); if (r && !r.n) return toast(esc(C.ctx.texteRestePhotos?.() || 'Plus de photo IA aujourd\'hui.'));
+  encours.add(p.id); C.ctx.render(); if (!S().retoucheAvertie) await sauver({ retoucheAvertie: true });
+  try { await C.ctx.photoTool(mode, p, document.createElement('div')); toast(`${mode === 'portee' ? 'Photo portée' : 'Photo améliorée'} : c'est fait. Regarde-la bien, « Remettre ma photo » remet la tienne.`); }
+  catch (e) { toast('⚠️ ' + esc(e.message || String(e))); }
+  finally { encours.delete(p.id); C.ctx.status?.(''); C.ctx.render(); dispatchEvent(new Event('ice-photo-faite')); }
+}
 export const photosIADuLot = id => id ? itemsDe(id).filter(aFaire).flatMap(photosDe).filter(aRemettre) : [];
 let apres = ''; // lot où l'on vient de garder ses photos et qui a déjà des photos faites par ICE
 

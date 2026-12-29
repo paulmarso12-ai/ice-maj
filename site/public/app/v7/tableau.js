@@ -5,6 +5,7 @@ import { esc, euro, plur, modal, toast } from './ui.js';
 import { ouvrirFiche, ficheOuverte, choisirTaille } from './fiche.js';
 import { ouvrirTrancher } from './trancher.js';
 import { ouvrirPublication } from './publier.js';
+import { boutonPub, puces } from '../prets.js';
 import { apresPrix, apresDescription, ouvrirDisle } from './appris.js';
 import { apresChangement, reappliquer } from './templates.js';
 import { ouvrirRetouche } from './photos.js';
@@ -13,7 +14,7 @@ import { garder, supprimer, photosIA, tailleDe, chemin, vu, modifiable } from '.
 
 const X = () => C.ctx, $ = s => document.querySelector(s), PAGE = 100;
 const COLS = { categorie: 'Catégorie', etat: 'État', description: 'Description', marque: 'Marque', modele: 'Modèle', couleurs: 'Couleur', matiere: 'Matière', mesures: 'Mesures', sku: 'SKU' };
-const SECTIONS = [['trancher', 'À vérifier', 'q'], ['analyse', 'ICE écrit', ''], ['prete', 'Prêtes', 'ok'], ['publiee', 'En ligne', ''], ['vendue', 'Vendues', '']];
+const SECTIONS = [['trancher', 'Il manque une info', 'q'], ['analyse', 'ICE écrit', ''], ['prete', 'Prêtes', 'ok'], ['publiee', 'En ligne', ''], ['vendue', 'Vendues', '']];
 const choix = new Set(); let limites = {}, lotVu = '', attente = false, branche = false;
 const reg = () => ({ cols: ['categorie', 'etat', 'description'], ...(S().tableau8 || {}) });
 const ecrit = () => { const a = document.activeElement; return a?.closest?.('#tableau') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox'; };
@@ -30,17 +31,17 @@ function cellule(k, i) {
 function ligne(i, cols) {
   const e = etape(i), f = i.fields, ph = photosDe(i).filter(p => !p.masquee), n = cols.length;
   const img = `<button type="button" class="t-ph" data-ouvrir aria-label="Ouvrir l'annonce">${ph.slice(0, 2).map(p => `<img src="${X().thumbUrl(p)}" alt="" loading="lazy">`).join('') || '<i></i>'}${ph.length > 2 ? `<small>+${ph.length - 2}</small>` : ''}</button>`;
-  if (e === 'analyse' || i.enCours) return `<tr data-id="${esc(i.id)}" class="attend"><td></td><td>${img}</td><td colspan="${n + 3}"><span class="os a"></span><span class="os b"></span></td></tr>`;
-  const q = e === 'trancher' ? X().questions(i) : [], d = defautDe(i), fige = modifiable(i) ? '' : 'disabled';
+  if (e === 'analyse' || i.enCours) return `<tr data-id="${esc(i.id)}" class="attend"><td></td><td>${img}</td><td colspan="${n + 4}"><span class="os a"></span><span class="os b"></span></td></tr>`;
+  const q = e === 'trancher' ? X().questions(i) : [], r = puces(i), d = defautDe(i), fige = modifiable(i) ? '' : 'disabled';
   return `<tr data-id="${esc(i.id)}" class="r-${e}${choix.has(i.id) ? ' coche' : ''}">
     <td class="t-c"><input type="checkbox" data-coche ${choix.has(i.id) ? 'checked' : ''} aria-label="Choisir cette annonce"></td>
     <td>${img}</td>
     <td class="t-ti"><textarea data-k="titre" rows="1" maxlength="100" ${fige} aria-label="Titre">${esc(f.titre || '')}</textarea>
-      <div class="tags">${q.map(x => `<button type="button" class="tq" data-verif title="${x === 'Photos ?' ? esc(i.doute || '') : ''}">${esc(x === 'Photos ?' ? 'Photos à vérifier' : x)}</button>`).join('')}${d ? `<span class="td" title="${esc(d)}">Défaut</span>` : ''}${i.photosChangees ? '<button type="button" class="tq" data-refaire>Photos changées, réécrire</button>' : ''}${i.vintedBrouillon ? '<span class="tb">brouillon Vinted</span>' : ''}${i.aVerifier ? '<button type="button" class="tq" data-ouvrir>À vérifier sur Vinted</button>' : ''}</div>
-      ${fige ? '' : `<div class="t-act"><button type="button" data-ia="ameliorer">Améliorer</button><button type="button" data-ia="portee">Portée</button><button type="button" data-ouvrir>Ouvrir</button>${q.length && complete(i) ? `<button type="button" data-ok="${esc(i.id)}">C'est bon</button>` : ''}</div>`}</td>
+      <div class="tags">${q.map(x => `<button type="button" class="tq" data-verif title="${x === 'Photos ?' ? esc(i.doute || '') : ''}">${esc(x === 'Photos ?' ? 'Photos à vérifier' : x)}</button>`).join('')}${r.map(x => `<button type="button" class="tq doux" data-verif>${esc(x)}</button>`).join('')}${d ? `<span class="td" title="${esc(d)}">Défaut</span>` : ''}${i.photosChangees ? '<button type="button" class="tq" data-refaire>Photos changées, réécrire</button>' : ''}${i.vintedBrouillon ? '<span class="tb">brouillon Vinted</span>' : ''}${i.aVerifier ? '<button type="button" class="tq" data-ouvrir>À vérifier sur Vinted</button>' : ''}</div>
+      ${fige ? '' : `<div class="t-act"><button type="button" data-ia="portee">Photo portée</button><button type="button" data-ia="ameliorer">Améliorer la photo</button><button type="button" data-ouvrir>Ouvrir</button>${(q.length || r.length) && complete(i) ? `<button type="button" data-ok="${esc(i.id)}">C'est bon</button>` : ''}</div>`}</td>
     <td class="t-px"><label><input data-k="prix_conseille" inputmode="decimal" value="${esc(String(f.prix_conseille ?? '').replace('.', ','))}" ${fige} aria-label="Prix">€</label>${i.status === 'vendue' && i.prixVente ? `<small>vendu ${euro(i.prixVente)}</small>` : petit(i, Number(f.prix_conseille))}</td>
     <td class="t-ta"><button type="button" data-taille ${fige} class="${tailleDe(f) ? '' : 'vide'}">${esc(tailleDe(f) || 'Choisir')}</button></td>
-    ${cols.map(k => `<td class="t-${k}">${cellule(k, i)}</td>`).join('')}</tr>`;
+    ${cols.map(k => `<td class="t-${k}">${cellule(k, i)}</td>`).join('')}<td class="t-pub">${boutonPub(i)}</td></tr>`;
 }
 
 export function rendreTableau() {
@@ -48,7 +49,7 @@ export function rendreTableau() {
   if (ecrit()) { attente = true; return; } // on ne redessine pas sous les doigts : ce sera fait en quittant le champ
   attente = false;
   if (lotVu !== l.id) { lotVu = l.id; limites = {}; choix.clear(); }
-  const its = itemsDe(l.id), { cols } = reg(), libres = libresDe(l.id).length, large = cols.length + 5;
+  const its = itemsDe(l.id), { cols } = reg(), libres = libresDe(l.id).length, large = cols.length + 6;
   for (const id of choix) if (!its.some(i => i.id === id)) choix.delete(id);
   const cherche = (T.querySelector('#tbQ')?.value || '').trim().toLowerCase();
   const garde = i => !cherche || [i.fields.titre, i.apercu, i.fields.marque, i.fields.categorie, tailleDe(i.fields), i.fields.sku].join(' ').toLowerCase().includes(cherche);
@@ -59,7 +60,7 @@ export function rendreTableau() {
     corps += `<tr class="sec ${cl}" data-sec="${k}"><td class="t-c">${k === 'analyse' ? '' : `<input type="checkbox" data-toutes aria-label="Tout choisir : ${nom}" ${li.every(i => choix.has(i.id)) ? 'checked' : ''}>`}</td><td colspan="${large - 1}">${nom} · ${li.length}${k === 'prete' || k === 'publiee' ? `<span class="muted"> · ${euro(tot)}</span>` : ''}</td></tr>`
       + li.slice(0, lim).map(i => ligne(i, cols)).join('') + (li.length > lim ? `<tr class="plus"><td colspan="${large}"><button type="button" class="btn" data-plus="${k}">Afficher ${Math.min(PAGE, li.length - lim)} de plus</button></td></tr>` : '');
   }
-  const tete = `<tr class="t-tete"><th></th><th>Photos</th><th>Titre</th><th>Prix</th><th>Taille</th>${cols.map(k => `<th>${COLS[k]}</th>`).join('')}</tr>`;
+  const tete = `<tr class="t-tete"><th></th><th>Photos</th><th>Titre</th><th>Prix</th><th>Taille</th>${cols.map(k => `<th>${COLS[k]}</th>`).join('')}<th></th></tr>`;
   const y = T.querySelector('.t-def')?.scrollLeft || 0;
   const outils = its.length > 1 ? `<div class="t-outils"><button type="button" class="t-dis" data-disle>Changer plusieurs annonces d'un coup</button>${its.length > 12 ? `<input type="search" id="tbQ" placeholder="Rechercher" value="${esc(cherche)}" aria-label="Rechercher une annonce">` : ''}<details class="t-cols"><summary>Colonnes</summary><div class="pop">${Object.entries(COLS).map(([k, t]) => `<label><input type="checkbox" data-col="${k}" ${cols.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div></details></div>` : '';
   const ouvert = !!T.querySelector('.t-cols[open]');
@@ -107,7 +108,7 @@ function brancher(T) {
     if ('grouper' in d) return X().busy(b, () => X().travailler());
     if (d.plus) { limites[d.plus] = (limites[d.plus] || PAGE) + PAGE; return rendreTableau(); }
     if (!i) return;
-    if ('ouvrir' in d) return ouvrirFiche(i.id, ordre()); if ('verif' in d) return ouvrirTrancher([i.id]);
+    if ('ouvrir' in d) return ouvrirFiche(i.id, ordre()); if ('verif' in d || 'verif1' in d) return ouvrirTrancher([i.id]); if ('pub1' in d) return ouvrirPublication([i.id]);
     if ('refaire' in d) return import('./articles.js').then(m => m.ecrire(i));
     if (d.ok) return X().busy(b, () => validerDepuisListe(i)); if (d.ia) return ouvrirRetouche(i, d.ia);
     if ('taille' in d) { const avant = { ...i.fields }; return choisirTaille(i, async () => { apresChangement(i, avant); await garder('items', i); X().render(); }); }
@@ -150,7 +151,7 @@ export function barre(cachee = false) {
       if (a === 'tout') { itemsDe(lotVu).filter(i => etape(i) !== 'analyse').forEach(i => choix.add(i.id)); return rendreTableau(); }
       if (a === 'suppr') { if (await supprimer(l)) { choix.clear(); rendreTableau(); } return; }
       if (!m.length) return toast('Ces annonces sont déjà en ligne.');
-      if (a === 'publier') { const p = m.filter(i => etape(i) === 'prete'); return p.length ? ouvrirPublication(p.map(i => i.id)) : toast('Vérifie-les d\'abord.'); }
+      if (a === 'publier') { const p = m.filter(i => etape(i) === 'prete'); return p.length ? ouvrirPublication(p.map(i => i.id)) : toast('Il leur manque encore une info.'); }
       if (a === 'prix') changerPrix(m); if (a === 'cat') choisirCategorie(m); if (a === 'ameliorer' || a === 'portee') photosIA(m, a);
       if (a === 'modele') { await reappliquer(m); toast(`Modèle remis sur ${plur(m.length, 'annonce')}.`); }
     };

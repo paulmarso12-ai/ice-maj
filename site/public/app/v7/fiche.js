@@ -8,7 +8,10 @@ import { apresPrix, apresDescription } from './appris.js';
 import { templateDe, reappliquer, editerTemplate } from './templates.js';
 import { ouvrirTrancher } from './trancher.js';
 import { moitieDroite, trait, sansTrait } from '../glisser.js';
-import { remettreOriginale, aRemettre } from '../portees.js';
+import { remettreOriginale, aRemettre, outilsPhoto, refairePhoto } from '../portees.js';
+import { boutonPub, puces } from '../prets.js';
+import { ouvrirPublication } from './publier.js';
+addEventListener('ice-photo-faite', () => { if (ficheOuverte()) dessiner(false); });
 import { blocFiche, lierFiche } from '../benefice.js';
 import { separer, supprimer, ecrire } from './articles.js';
 import { ciseaux } from './lot.js';
@@ -57,11 +60,11 @@ function dessiner(haut) {
     ${defaut ? `<div class="ban def">⚠️ <b>Défaut repéré :</b> ${esc(f.defauts)}<br><small>Il est écrit dans l'annonce. Vérifie-le sur les photos (il doit rester visible).</small></div>` : ''}
     ${it.aVerifier ? `<div class="ban q">⚠️ <b>Publication à vérifier :</b> ICE a cliqué « Ajouter » mais Vinted n'a pas confirmé. Elle est sans doute en ligne : ICE ne la refera pas toute seule. <span class="fi-av"><button type="button" class="btn" data-a="enLigne">✓ Elle est en ligne</button><button type="button" class="btn" data-a="pasEnLigne">Elle n'y est pas : la remettre</button></span></div>` : ''}
     ${it.photosChangees ? '<div class="ban q"><b>Les photos ont changé.</b> L\'annonce parle peut-être d\'un autre article. <button type="button" class="btn" data-a="refaire">Réécrire l\'annonce</button></div>' : ''}
-    ${q.length ? `<div class="ban q">❓ <b>À vérifier :</b> ${q.map(esc).join(' · ')} <button type="button" class="btn alerte" data-a="trancher">Vérifier cette annonce</button></div>` : ''}
+    ${puces(it).length ? `<p class="muted fi-doux">À relire, sans obligation : ${puces(it).map(esc).join(' · ')}</p>` : ''}${q.length ? `<div class="ban q">❓ <b>À vérifier :</b> ${q.map(esc).join(' · ')} <button type="button" class="btn alerte" data-a="trancher">Vérifier cette annonce</button></div>` : ''}
     <section><div class="fi-st"><b>Photos</b> <span class="muted">${ph.length} · glisse pour changer l'ordre · la 1re est la couverture</span></div>
       <div class="fi-tools">${ph.length > 1 && (it.status === 'brouillon' || it.status === 'prete') ? '<button type="button" class="btn" data-a="separer">✂ Séparer</button>' : ''}<button type="button" class="btn" data-a="ranger">Ranger les photos</button><button type="button" class="btn" data-a="pivoterTout">↻ Tout pivoter</button>${f.mesuresListe?.length ? '<button type="button" class="btn" data-a="photoMes">Photo des mesures</button>' : ''}${(() => { const b = ctx().restePhotos?.()?.premium ? ' bientot" title="Pas disponible pour l\'instant : bientôt dans la version premium' : ''; return `<button type="button" class="btn${b}" data-a="ameliorer">✨ Améliorer</button><button type="button" class="btn${b}" data-a="portee">Portée</button>`; })()}<label class="btn">＋ Photos<input type="file" accept="image/*,.heic,.heif" multiple hidden data-a="ajout"></label>${ctx().modeIA?.(S()) === 'serveur' ? `<span class="fi-reste" data-reste-photos>${esc(ctx().texteRestePhotos?.() || '')}</span>` : ''}</div>
       <div class="fi-grid">${ph.map((p, i) => `<div class="fp ${p.masquee ? 'masq' : ''}" draggable="true" data-pid="${esc(p.id)}"><img src="${ctx().thumbUrl(p)}" alt=""><span class="n">${i === 0 ? '★ couverture' : i + 1}</span>${p.generated ? `<span class="g">${p.generated === 'portee' ? 'portée' : p.generated === 'mesures' ? 'mesures' : 'retouchée'}</span>` : ctx().vueChip?.(p) || ''}${p.masquee ? '<span class="m">masquée</span>' : ''}
-        <div class="fp-t"><button type="button" data-p="cover" title="Mettre en couverture">⭐</button><button type="button" data-p="rot" title="Pivoter">↻</button><button type="button" data-p="masq" title="${p.masquee ? 'Remettre dans l\'annonce' : 'Masquer (pas publiée)'}">${p.masquee ? '👁' : '🙈'}</button><button type="button" data-p="dep" title="Déplacer vers une autre annonce">⇄</button><button type="button" data-p="del" title="Supprimer">🗑</button></div>${aRemettre(p) ? '<button type="button" class="remettre" data-p="undo">Remettre ma photo</button>' : ''}</div>`).join('') || '<p class="muted">Aucune photo.</p>'}</div>
+        <div class="fp-t"><button type="button" data-p="cover" title="Mettre en couverture">⭐</button><button type="button" data-p="rot" title="Pivoter">↻</button><button type="button" data-p="masq" title="${p.masquee ? 'Remettre dans l\'annonce' : 'Masquer (pas publiée)'}">${p.masquee ? '👁' : '🙈'}</button><button type="button" data-p="dep" title="Déplacer vers une autre annonce">⇄</button><button type="button" data-p="del" title="Supprimer">🗑</button></div>${it.status === 'brouillon' || it.status === 'prete' ? outilsPhoto(p) : aRemettre(p) ? '<button type="button" class="remettre" data-remettre>Remettre ma photo</button>' : ''}</div>`).join('') || '<p class="muted">Aucune photo.</p>'}</div>
     </section>
     <section><div class="fi-st"><b>Titre</b><span class="cnt" data-cnt="titre">${(f.titre || '').length}/100</span></div><input data-k="titre" maxlength="100" value="${esc(f.titre || '')}">
       <div class="fi-st"><b>Description</b><span class="cnt" data-cnt="description">${(f.description || '').length}/2000</span></div><textarea data-k="description" rows="11" maxlength="2000">${esc(f.description || '')}</textarea>
@@ -97,7 +100,7 @@ function dessiner(haut) {
       ${f.titre_ia ? `<p class="muted">Titre écrit par ICE : ${esc(f.titre_ia)}</p>` : ''}
     </details>
   </div>
-  <div class="fi-f"><button type="button" class="btn ghost" data-a="suppr">Supprimer</button><button type="button" class="btn" data-a="ia">Réécrire</button>${it.status === 'brouillon' || it.status === 'prete' ? `<button type="button" class="btn ghost fi-deja" data-a="dejaEnLigne" title="Tu l'as déjà mise en ligne sur Vinted : ICE la note publiée, elle quitte les groupes de photos et ne repartira pas">Déjà en ligne ?</button><button type="button" class="btn primary" data-a="ok">${it.status === 'prete' && it.tranche ? '✓ Prête · suivante →' : '✓ C\'est bon'}</button>` : ''}</div>`;
+  <div class="fi-f"><button type="button" class="btn ghost" data-a="suppr">Supprimer</button><button type="button" class="btn" data-a="ia">Réécrire</button>${it.status === 'brouillon' || it.status === 'prete' ? `<button type="button" class="btn ghost fi-deja" data-a="dejaEnLigne" title="Tu l'as déjà mise en ligne sur Vinted : ICE la note publiée, elle quitte les groupes de photos et ne repartira pas">Déjà en ligne ?</button><button type="button" class="btn" data-a="ok">${it.status === 'prete' && it.tranche ? 'Suivante' : 'C\'est bon'}</button>${boutonPub(it)}` : ''}</div>`;
   P.querySelector('.fi-b').scrollTop = scroll;
   lier(it);
 }
@@ -105,6 +108,8 @@ function dessiner(haut) {
 function lier(it) {
   const f = it.fields, X = ctx();
   P.querySelector('.x').onclick = () => P.fermer();
+  P.querySelector('[data-pub1]')?.addEventListener('click', () => { const id = it.id; P.fermer(); ouvrirPublication([id]); }); P.querySelector('[data-verif1]')?.addEventListener('click', () => { P.fermer(); ouvrirTrancher([it.id]); });
+  P.querySelectorAll('.fp [data-photo-ia], .fp [data-remettre]').forEach(b => b.onclick = e => { e.stopPropagation(); const p = X.photoParId(b.closest('.fp').dataset.pid); if (!p) return; if (!b.dataset.photoIa) return remettreOriginale(p).then(() => dessiner(false)); refairePhoto(p, b.dataset.photoIa); dessiner(false); });
   P.querySelectorAll('[data-non]').forEach(b => b.onchange = async () => { it[b.dataset.non] = b.checked; await sauverIt(it); });
   P.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => aller(Number(b.dataset.nav)));
   // champs texte

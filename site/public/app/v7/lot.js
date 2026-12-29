@@ -12,7 +12,7 @@ export function barreLot(l, n) {
   const its = itemsDe(l.id), total = its.length, photos = its.reduce((s, i) => s + i.photoIds.length, 0) + n.libres;
   b.hidden = !total && !n.libres;
   $('#lotTabs [data-v="tableau"]').innerHTML = `Annonces <small>${total}</small>`; $('#lotTabs [data-v="groupes"]').innerHTML = `Photos<span> par article</span> <small>${photos}</small>`;
-  const f = dansFile(l.id), e = [n.analyse && total ? `<span>${total - n.analyse}/${total} écrites</span>` : '', n.trancher ? `<span class="q">${n.trancher} à vérifier</span>` : '', n.prete > f ? `<span class="ok">${plur(n.prete - f, 'prête')}</span>` : '', f ? `<span>${f} dans la file</span>` : '', n.publiee ? `<span>${n.publiee} en ligne</span>` : ''].filter(Boolean);
+  const f = dansFile(l.id), e = [n.analyse && total ? `<span>${total - n.analyse}/${total} écrites</span>` : '', n.trancher ? `<span class="q">${n.trancher} à compléter</span>` : '', n.prete > f ? `<span class="ok">${plur(n.prete - f, 'prête')}</span>` : '', f ? `<span>${f} dans la file</span>` : '', n.publiee ? `<span>${n.publiee} en ligne</span>` : ''].filter(Boolean);
   $('#lotEtapes').innerHTML = e.join('<i>→</i>');
   prete(l, n); nommer(l, n);
 }
