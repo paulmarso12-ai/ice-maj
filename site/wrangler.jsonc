@@ -1,0 +1,7 @@
+{
+  // Site ICE : des fichiers seulement, aucun code serveur, aucun secret. Chaque envoi sur la branche reliée le met en ligne.
+  "name": "ice",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": true,
+  "assets": { "directory": "./public" }
+}

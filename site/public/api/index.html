@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API d'ICE : la documentation</title>
+<meta name="description" content="Lire ses annonces, ses ventes et ses bénéfices ICE depuis Google Sheets ou un autre outil.">
+<link rel="icon" href="/logo/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/api/api.css">
+<script src="/api/essai.js" defer></script>
+</head>
+<body>
+<div class="l"><div class="haut"><a class="logo" href="/"><img src="/logo/ice-logo-sombre.svg" width="81" height="30" alt="ICE"></a><a href="/#etapes">Comment ça marche</a><a href="/#questions">Questions</a><a class="b" href="/app/">Ouvrir ICE</a></div></div>
+<main class="l"><div class="texte doc"><h1>L'API d'ICE</h1>
+<p>Lis tes annonces, ton stock, tes ventes et tes bénéfices depuis un autre outil. L'API est en lecture seule : personne ne peut publier, modifier ou supprimer avec ta clé.</p>
+<h2 id="cle">Ta clé</h2>
+<ol><li>Ouvre ICE sur l'ordinateur où l'extension est installée.</li><li>Va dans Réglages, puis API.</li><li>Clique « Créer ma clé », puis « Copier ».</li></ol>
+<p>Garde-la pour toi : qui a ta clé voit tes chiffres. Si elle a fuité, supprime-la au même endroit et crées-en une autre. Il y a une clé par profil Chrome, donc une par compte Vinted.</p>
+<h2 id="sheets">Dans Google Sheets</h2>
+<p>Le plus simple : dans Réglages, API, clique « Copier la formule » et colle-la dans une case vide. Elle ressemble à ça :</p>
+<div class="cd"><pre><code>=IMPORTDATA(&quot;https://ice-ia.ice-annonces.workers.dev/api/v1/ventes?format=csv&amp;nombres=virgule&amp;cle=TA_CLE&quot;)</code></pre></div>
+<p>La première fois, Google demande de cliquer « Autoriser l'accès ». Ensuite, il relit les données environ une fois par heure quand la feuille est ouverte. Si ton Google Sheets est en anglais, retire <code>nombres=virgule&</code>. La formule contient ta clé, alors ne partage pas cette feuille.</p>
+<h2 id="appel">Dans un autre outil</h2>
+<p>Toutes les adresses commencent par <code>https://ice-ia.ice-annonces.workers.dev/api/v1/</code> et se lisent en <code>GET</code>. Envoie ta clé dans l'en-tête <code>Authorization</code> :</p>
+<div class="cd"><pre><code>curl -H &quot;Authorization: Bearer TA_CLE&quot; \
+  &quot;https://ice-ia.ice-annonces.workers.dev/api/v1/ventes?depuis=2026-12-01&quot;</code></pre></div>
+<p>La même chose en JavaScript :</p>
+<div class="cd"><pre><code>const r = await fetch(&#x27;https://ice-ia.ice-annonces.workers.dev/api/v1/ventes?depuis=2026-12-01&#x27;, {
+  headers: { Authorization: &#x27;Bearer TA_CLE&#x27; }
+});
+const { donnees, total } = await r.json();</code></pre></div>
+<h2 id="essayer">Essayer</h2>
+<form id="essai"><label>Ta clé<input id="eC" type="password" autocomplete="off" spellcheck="false" placeholder="ice_…"></label><label>Ce que tu veux lire<select id="eQ"><option>resume</option><option>ventes</option><option>articles</option><option>lots</option><option>compte</option></select></label><button class="b">Lire</button></form>
+<p class="mini">Ta clé sert à cette demande et n'est pas gardée par cette page.</p><div class="cd" id="eR" hidden><pre tabindex="0"><code></code></pre></div>
+<h2 id="ventes">Les ventes : <code>ventes</code></h2>
+<div class="tb"><table><thead><tr><th>Filtre</th><th>Ce que ça fait</th></tr></thead><tbody><tr><td><code>depuis</code>, <code>jusqua</code></td><td>Dates de vente comprises, comme <code>2026-12-31</code></td></tr><tr><td><code>marque</code>, <code>type</code>, <code>lot</code></td><td>Le nom exact, majuscules et accents ignorés</td></tr><tr><td><code>q</code></td><td>Des mots cherchés dans le titre, la marque et le SKU</td></tr><tr><td><code>page</code>, <code>par_page</code></td><td>100 lignes par page, 500 au plus</td></tr></tbody></table></div>
+<div class="cd"><pre><code>{
+  &quot;donnees&quot;: [
+    {
+      &quot;id&quot;: &quot;mj4x2k&quot;,
+      &quot;titre&quot;: &quot;Jean Levi&#x27;s 501 bleu&quot;,
+      &quot;marque&quot;: &quot;Levi&#x27;s&quot;,
+      &quot;type&quot;: &quot;Jean&quot;,
+      &quot;taille&quot;: &quot;44&quot;,
+      &quot;sku&quot;: &quot;A12&quot;,
+      &quot;lot&quot;: &quot;Lot décembre&quot;,
+      &quot;prix_achat&quot;: 6.5,
+      &quot;frais&quot;: 0.3,
+      &quot;publie_le&quot;: &quot;2026-12-18T10:02:00+01:00&quot;,
+      &quot;lien&quot;: &quot;https://www.vinted.fr/items/…&quot;,
+      &quot;photo&quot;: &quot;&quot;,
+      &quot;vendu_le&quot;: &quot;2026-12-27T19:40:00+01:00&quot;,
+      &quot;prix_vente&quot;: 22,
+      &quot;benefice&quot;: 15.2,
+      &quot;vendu_sur&quot;: &quot;Vinted&quot;,
+      &quot;jours_pour_vendre&quot;: 9
+    }
+  ],
+  &quot;total&quot;: 1,
+  &quot;page&quot;: 1,
+  &quot;pages&quot;: 1,
+  &quot;mis_a_jour&quot;: &quot;2026-12-29T17:05:00.000Z&quot;
+}</code></pre></div>
+<div class="tb"><table><thead><tr><th>Champ</th><th>Contenu</th></tr></thead><tbody><tr><td><code>id</code></td><td>Le numéro de l'article dans ICE, toujours le même</td></tr><tr><td><code>titre</code>, <code>marque</code>, <code>type</code>, <code>taille</code>, <code>sku</code></td><td>Ce qui est écrit dans l'annonce</td></tr><tr><td><code>lot</code></td><td>Le nom du lot</td></tr><tr><td><code>prix_achat</code></td><td>Ce que l'article t'a coûté, vide si ICE ne le sait pas</td></tr><tr><td><code>frais</code></td><td>Tes autres frais pour cet article</td></tr><tr><td><code>publie_le</code></td><td>Mise en ligne</td></tr><tr><td><code>lien</code>, <code>photo</code></td><td>L'annonce et sa photo sur Vinted, vides si ICE ne les a pas</td></tr><tr><td><code>vendu_le</code></td><td>La date de vente</td></tr><tr><td><code>prix_vente</code></td><td>Le prix vraiment payé, offre comprise</td></tr><tr><td><code>benefice</code></td><td>Prix de vente, moins achat, moins frais. Vide si le prix d'achat manque</td></tr><tr><td><code>vendu_sur</code></td><td><code>Vinted</code> ou <code>Ailleurs</code></td></tr><tr><td><code>jours_pour_vendre</code></td><td>Entre la mise en ligne et la vente</td></tr></tbody></table></div>
+<h2 id="articles">Le stock : <code>articles</code></h2>
+<p>Tout ce qui n'est pas vendu.</p>
+<div class="tb"><table><thead><tr><th>Filtre</th><th>Ce que ça fait</th></tr></thead><tbody><tr><td><code>statut</code></td><td><code>en_ligne</code> ou <code>a_publier</code></td></tr><tr><td><code>marque</code>, <code>type</code>, <code>lot</code></td><td>Le nom exact, majuscules et accents ignorés</td></tr><tr><td><code>q</code></td><td>Des mots cherchés dans le titre, la marque et le SKU</td></tr><tr><td><code>page</code>, <code>par_page</code></td><td>100 lignes par page, 500 au plus</td></tr></tbody></table></div>
+<p>Les mêmes champs que pour les ventes, de <code>id</code> à <code>photo</code>, avec en plus :</p>
+<div class="tb"><table><thead><tr><th>Champ</th><th>Contenu</th></tr></thead><tbody><tr><td><code>statut</code></td><td><code>en_ligne</code> ou <code>a_publier</code></td></tr><tr><td><code>prix</code></td><td>Le prix affiché, ou celui prévu</td></tr><tr><td><code>benefice_prevu</code></td><td>Si tu vends à ce prix</td></tr><tr><td><code>etat</code>, <code>couleurs</code>, <code>matiere</code></td><td>Ce qui est écrit dans l'annonce</td></tr><tr><td><code>cree_le</code></td><td>Ajout de l'article dans ICE</td></tr></tbody></table></div>
+<h2 id="resume">Les totaux : <code>resume</code></h2>
+<p>Le vendu, le bénéfice et le stock, avec le détail mois par mois. Filtres : <code>depuis</code> et <code>jusqua</code>. Le stock est toujours celui d'aujourd'hui.</p>
+<div class="cd"><pre><code>{
+  &quot;ventes&quot;: 12,
+  &quot;montant_vendu&quot;: 214,
+  &quot;benefice&quot;: 131.4,
+  &quot;ventes_sans_prix_achat&quot;: 1,
+  &quot;prix_moyen&quot;: 17.83,
+  &quot;stock&quot;: {
+    &quot;en_ligne&quot;: 58,
+    &quot;prix_en_ligne&quot;: 1120,
+    &quot;a_publier&quot;: 14
+  },
+  &quot;par_mois&quot;: [
+    {
+      &quot;mois&quot;: &quot;2026-12&quot;,
+      &quot;ventes&quot;: 12,
+      &quot;montant_vendu&quot;: 214,
+      &quot;benefice&quot;: 131.4,
+      &quot;ventes_sans_prix_achat&quot;: 1
+    }
+  ],
+  &quot;mis_a_jour&quot;: &quot;2026-12-29T17:05:00.000Z&quot;
+}</code></pre></div>
+<p>Le bénéfice ne compte que les ventes dont ICE connaît le prix d'achat. <code>ventes_sans_prix_achat</code> dit combien il en manque.</p>
+<h2 id="lots">Les lots : <code>lots</code></h2>
+<p>Chaque lot avec <code>nom</code>, <code>cout</code> (ce que tu as payé), <code>articles</code>, <code>en_ligne</code>, <code>vendus</code>, <code>montant_vendu</code> et <code>benefice</code>.</p>
+<h2 id="compte">Vérifier la clé : <code>compte</code></h2>
+<p>Le compte Vinted, le nombre d'annonces et de ventes, et les demandes qu'il te reste aujourd'hui.</p>
+<h2 id="csv">En CSV</h2>
+<p>Ajoute <code>format=csv</code> à <code>ventes</code>, <code>articles</code>, <code>lots</code> ou <code>resume</code> (mois par mois). Les nombres ont un point, ou une virgule avec <code>nombres=virgule</code>. Les dates sont comme <code>2026-12-31</code>, et tout tient sur une page de 5 000 lignes. C'est le seul format où la clé peut aller dans l'adresse, avec <code>cle=</code>.</p>
+<h2 id="limites">À savoir</h2>
+<ul><li>Les données viennent de ton Chrome : ICE les renouvelle toutes les 5 minutes environ quand il est ouvert et que quelque chose a changé. Chrome fermé, tu lis la dernière copie, et <code>mis_a_jour</code> donne son heure.</li><li>1 000 demandes par jour et par clé, remises à zéro à minuit, heure de Paris.</li><li>Les noms des acheteurs et tes messages ne sont jamais dans l'API.</li><li>Un champ peut s'ajouter plus tard. Ceux d'ici ne changeront pas de nom dans <code>v1</code>.</li></ul>
+<h2 id="erreurs">Les erreurs</h2>
+<div class="cd"><pre><code>{
+  &quot;erreur&quot;: {
+    &quot;code&quot;: &quot;cle&quot;,
+    &quot;message&quot;: &quot;Clé absente ou incomplète. Crée-la dans ICE : Réglages, API.&quot;
+  }
+}</code></pre></div>
+<div class="tb"><table><thead><tr><th>Code</th><th>Nom</th><th>Pourquoi</th></tr></thead><tbody><tr><td>400</td><td><code>parametre</code></td><td>Filtre inconnu ou mal écrit</td></tr><tr><td>401</td><td><code>cle</code></td><td>Clé absente, fausse ou supprimée</td></tr><tr><td>404</td><td><code>adresse</code></td><td>Cette adresse n'existe pas</td></tr><tr><td>405</td><td><code>methode</code></td><td>Autre chose que <code>GET</code></td></tr><tr><td>429</td><td><code>limite</code></td><td>Limite du jour atteinte. L'en-tête <code>Retry-After</code> dit dans combien de secondes réessayer</td></tr><tr><td>500</td><td><code>copie</code></td><td>Copie illisible : ouvre ICE, il en renvoie une</td></tr><tr><td>503</td><td><code>indisponible</code></td><td>Serveur en panne : réessaie dans quelques minutes</td></tr></tbody></table></div>
+</div></main>
+<div class="l"><footer><span>ICE est un outil indépendant, sans lien avec Vinted.</span><a href="/confidentialite.html">Tes données</a></footer></div>
+</body>
+</html>

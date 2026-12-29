@@ -1,0 +1,7 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+/app/*
+  Cache-Control: no-cache
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://ice-ia.ice-annonces.workers.dev https://generativelanguage.googleapis.com https://api.anthropic.com https://raw.githubusercontent.com; frame-src chrome-extension:; frame-ancestors 'none'; worker-src 'self' blob:; base-uri 'self'; form-action 'self'; object-src 'none'
