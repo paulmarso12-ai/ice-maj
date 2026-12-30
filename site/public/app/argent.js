@@ -15,6 +15,7 @@ import { cout, frais, prevu, poserFrais, signe } from './benefice.js';
 import { ouvrirPublication } from './v7/publier.js';
 import { rendreBallots, aDesBallots } from './ballots.js';
 import { excel } from './tableur.js';
+import { oubliees, lireOubliees, bandeauOubliees, voirOubliees } from './oubliees.js';
 export { cout };
 const $ = s => document.querySelector(s), J = 864e5;
 const num = v => { const n = Number(String(v ?? '').trim().replace(/\s|€/g, '').replace(',', '.')); return String(v ?? '').trim() && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; };
@@ -39,7 +40,7 @@ const annulees = () => (moiRetenu() ? C.ctx.items : []).filter(i => i.venteAnnul
 const sansCout = () => vendues().filter(i => !i.mid && cout(i) == null && prix(i) > 0);
 const somme = l => l.reduce((r, i) => { const g = gain(i); r.n++; r.ca += prix(i); if (g != null) { r.gain += g; r.connus++; } return r; }, { n: 0, ca: 0, gain: 0, connus: 0 });
 const entre = (l, a, b) => l.filter(i => i.soldAt >= a && i.soldAt < b);
-const photo = i => { if (i.mid) return /^https:\/\/[\w.-]+\.vinted\.net\//.test(i.photo || '') ? `<img src="${esc(i.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<i class="ph0"></i>'; const p = photoVisible(i); return p ? `<img src="${C.ctx.thumbUrl(p)}" alt="" loading="lazy">` : '<i class="ph0"></i>'; };
+const photo = i => { if (i.mid) return /^https:\/\/[\w.-]+\.vinted\.net\//.test(i.photo || '') ? `<img src="${esc(i.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<i class="ph0"></i>'; const p = photoVisible(i); return p ? `<img src="${C.ctx.thumbUrl(p)}" alt="" loading="lazy">` : /^https:\/\/[\w.-]+\.vinted\.net\//.test(i.vintedPhoto || '') ? `<img src="${esc(i.vintedPhoto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<i class="ph0"></i>'; };
 const titre = i => esc(i.fields?.titre || i.apercu || 'Sans titre');
 // Le prix payé sur Vinted (offre comprise) est noté par l'extension pendant que la page est ouverte : on le relit avant d'enregistrer.
 // prixVenteMain = prix tapé par la personne : l'extension n'y touche plus.
@@ -96,6 +97,7 @@ function aFaire(attente) {
   if (aRetirer()) out.push([1, plur(aRetirer(), 'achat') + ' à retirer au point relais', 'Voir', 'colisachats']);
   for (const x of colisAilleurs()) out.push([1, plur(x.n, 'colis', 'colis') + ' à envoyer' + sur(x.mid), 'Voir', 'envoyer']);
   if (annulees().length) out.push([1, plur(annulees().length, 'vente annulée', 'ventes annulées'), 'Voir', 'annulees']);
+  if (oubliees().length) out.push([1, plur(oubliees().length, 'vente Vinted n\'est pas dans ICE', 'ventes Vinted ne sont pas dans ICE'), 'Ajouter', 'oubliees']);
   out.push(...aFaireAilleurs());
   if (tot('trancher')) out.push([tot('trancher'), plur(tot('trancher'), 'annonce') + ' à vérifier', 'Vérifier', 'lot:' + plus('trancher')]);
   if (tot('prete')) out.push([tot('prete'), plur(tot('prete'), 'annonce prête', 'annonces prêtes') + ' à publier', 'Publier', 'lot:' + plus('prete')]);
@@ -178,7 +180,7 @@ function rendreFinances(b) {
 async function rendreAccueil() {
   const b = $('#acCorps'), n = ++rendu; if ($('#tab-accueil').hidden || b.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   document.querySelectorAll('#acVues button').forEach(x => { x.classList.toggle('on', x.dataset.vue === vue); x.setAttribute('aria-pressed', String(x.dataset.vue === vue)); });
-  if (vue === 'jour') { lireSolde(); for (const k of ['ventes', 'achats']) lireColis(k, { age: 30 * 6e4 }).then(x => x && rendreAccueil()).catch(console.error); lireAttente().then(x => x && rendreAccueil()).catch(console.error); await rendreJour(b, n); } else { lireSolde(); rendreFinances(b); }
+  if (vue === 'jour') { lireSolde(); for (const k of ['ventes', 'achats']) lireColis(k, { age: 30 * 6e4 }).then(x => x && rendreAccueil()).catch(console.error); lireAttente().then(x => x && rendreAccueil()).catch(console.error); lireOubliees().then(x => x && rendreAccueil()).catch(console.error); await rendreJour(b, n); } else { lireSolde(); rendreFinances(b); }
 }
 
 // ---------- Ventes ----------
@@ -200,7 +202,8 @@ function rendreListe() {
 function rendreVentes() {
   const z = $('#ventes'); if ($('#tab-suivi').hidden || z.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   const v = vendues(), el = stock(), sc = sansCout(), part = v.length ? Math.round((1 - sc.length / v.length) * 100) : 100, vd = liste === 'vendues';
-  z.innerHTML = `${sc.length ? `<div class="ac-c vt-enc"><span><b>Vois ce que tu gagnes sur chaque vente</b><small>Prix d'achat remplis : ${part} %</small></span><button type="button" class="btn primary" data-a="couts">Remplir mes prix d'achat</button></div>` : ''}
+  lireOubliees().then(x => x && dessinerArgent());
+  z.innerHTML = `${bandeauOubliees()}${sc.length ? `<div class="ac-c vt-enc"><span><b>Vois ce que tu gagnes sur chaque vente</b><small>Prix d'achat remplis : ${part} %</small></span><button type="button" class="btn primary" data-a="couts">Remplir mes prix d'achat</button></div>` : ''}
     <div class="vt-h"><span class="chips one ac-per" role="group" aria-label="Annonces affichées"><button type="button" data-l="vendues" class="${vd ? 'on' : ''}">Vendues ${v.length}</button><button type="button" data-l="ligne" class="${liste === 'ligne' ? 'on' : ''}">Stock ${el.length}</button>${aDesBallots() ? `<button type="button" data-l="ballots" class="${liste === 'ballots' ? 'on' : ''}">Ballots ${aDesBallots()}</button>` : ''}${v.length ? `<button type="button" data-l="factures" class="${liste === 'factures' ? 'on' : ''}">Factures</button>` : ''}</span>
       ${!['factures', 'ballots'].includes(liste) && (vd ? v : el).length > 3 ? `<input type="search" id="vtQ" placeholder="Article, marque ou SKU" aria-label="Chercher" value="${esc(cherche)}">` : ''}</div>
     ${vd && v.length > 3 ? `<div class="vt-h"><span class="chips one ac-per" role="group" aria-label="Période">${PER_V.map(([k, t]) => `<button type="button" data-pv="${k}" class="${k === perV ? 'on' : ''}" aria-pressed="${k === perV}">${t}</button>`).join('')}</span><select id="vtTri" aria-label="Trier">${Object.entries(TRIS).map(([k, [t]]) => `<option value="${k}" ${k === tri ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
@@ -297,7 +300,7 @@ export function dessinerArgent() { if (!$('#tab-suivi').hidden) C.ctx.renderSuiv
 const relu = async () => { await C.ctx.load(); dessinerArgent(); };
 const ALLER = { retirer, but: () => { const v = modal({ titre: 'Objectif du mois', classe: 'petite', corps: `<div class="vt-f"><label>Je veux vendre <span class="saisie"><input id="obN" inputmode="decimal" value="${Number(S().objectifMois) || ''}"> €</span></label></div>`, pied: '<button type="button" class="btn primary" id="obO">Enregistrer</button>' }); const e = v.$('#obN'), f = async () => { await sauver({ objectifMois: num(e.value) || 0 }); v.fermer(); dessinerArgent(); }; e.focus(); e.select(); e.onkeydown = x => { if (x.key === 'Enter') f(); }; v.$('#obO').onclick = f; },
   offres: () => { $('#menuSite [data-m="messages"]').click(); $('#cote [data-c="discussions"]')?.click(); montrerFiltre('offres'); }, arepondre: () => { ALLER.offres(); montrerFiltre('repondre'); },
-  ailleurs: () => retirerAilleurs(relu), double: () => voirDoubles(relu), doute: () => choisirDoute(relu), annulees: voirAnnulees, couts: remplirCouts, envoyer: () => { voirColis('envoyer'); $('#menuSite [data-m="envoyer"]').click(); }, colisroute: () => { $('#menuSite [data-m="envoyer"]').click(); voirColis('route'); }, colisachats: () => { $('#menuSite [data-m="envoyer"]').click(); voirColis('achats'); }, messages: () => { $('#menuSite [data-m="messages"]').click(); $('#cote [data-c="rgPourToi"]').click(); }, ventes: () => $('#menuSite [data-m="suivi"]').click(), recap: () => $('#popCompte [data-m="recap"]').click(), suite: () => { montre += 60; rendreListe(); }, exporter, journal: () => $('#popCompte [data-m="journal"]').click(),
+  ailleurs: () => retirerAilleurs(relu), double: () => voirDoubles(relu), doute: () => choisirDoute(relu), annulees: voirAnnulees, oubliees: () => voirOubliees(relu), couts: remplirCouts, envoyer: () => { voirColis('envoyer'); $('#menuSite [data-m="envoyer"]').click(); }, colisroute: () => { $('#menuSite [data-m="envoyer"]').click(); voirColis('route'); }, colisachats: () => { $('#menuSite [data-m="envoyer"]').click(); voirColis('achats'); }, messages: () => { $('#menuSite [data-m="messages"]').click(); $('#cote [data-c="rgPourToi"]').click(); }, ventes: () => $('#menuSite [data-m="suivi"]').click(), recap: () => $('#popCompte [data-m="recap"]').click(), suite: () => { montre += 60; rendreListe(); }, exporter, journal: () => $('#popCompte [data-m="journal"]').click(),
   repost: () => { $('#popCompte [data-m="reglages"]').click(); $('#cote [data-c="rgRepost"]').click(); } };
 export function initArgent() {
   setTimeout(() => lireAilleurs().then(l => l.length && dessinerArgent()), 1200);

@@ -7,7 +7,7 @@ import { auMoins, resteACopier, relireDressing } from './dressing.js';
 const $ = s => document.querySelector(s), site = window.iceSite, VU = 'ice-copie-vue';
 let c = null, lance = false, charge = 0;
 const pret = () => !!site.ext && auMoins('8.3');
-const copiees = () => C.ctx.items.filter(i => i.origine === 'vinted');
+const copiees = () => C.ctx.items.filter(i => i.origine === 'vinted' && !i.venteAjoutee);
 const aDecider = () => (S().repostAuto || S().baisseAuto) ? copiees().filter(i => i.copieLe && i.suivi === undefined && i.status === 'publiee') : [];
 const vue = () => c?.fin && localStorage.getItem(VU) === String(c.fin);
 
