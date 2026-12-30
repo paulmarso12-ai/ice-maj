@@ -3,7 +3,10 @@
 import asyncio, hashlib, hmac, os, secrets, sys, time
 from aiohttp import web, WSMsgType
 CODE = sys.stdin.readline().rstrip('\n'); PORT = int(sys.argv[1]); SOCK = '/run/ice/ecran.sock'; NOVNC = '/usr/share/novnc'
-OUVERT = len(CODE) >= 16; DUREE = 3600; NOM = '__Host-ice'
+FACILES = {'password', 'motdepasse', 'azertyui', 'azertyuiop', 'qwertyui', 'qwertyuiop', 'iloveyou', 'jetaime1', 'vinted123', 'icevinted', 'abcdefgh', 'aqwzsxed', 'loulou123', 'doudou123'}
+simple = lambda c: len(set(c)) < 4 or c.lower() in FACILES or c in '01234567890123456789' or c in '98765432109876543210'
+REFUS = 'il manque un mot de passe de 8 caractères au moins (ICE_CODE)' if len(CODE) < 8 else 'ce mot de passe est trop facile à deviner, change ICE_CODE' if simple(CODE) else ''
+OUVERT = not REFUS; DUREE = 3600; NOM = '__Host-ice'
 sessions, rates = {}, {}   # jeton -> fin ; adresse -> heures des essais ratés
 h = lambda t: hashlib.sha256(t.encode()).digest()
 PAGE = '''<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport content="width=device-width"><title>ICE</title>
@@ -11,12 +14,14 @@ PAGE = '''<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport c
 <form method=post action=/entrer><b>Écran du serveur ICE</b>%s<input type=password name=code autofocus autocomplete=current-password placeholder="Mot de passe"><button>Entrer</button></form>'''
 def page(msg='', st=200): return web.Response(text=PAGE % (f'<span>{msg}</span>' if msg else ''), content_type='text/html', status=st)
 def valide(r): return sessions.get(r.cookies.get(NOM, ''), 0) > time.time()
-def recents(ip):
+def bloque(ip):
+    """Mot de passe court permis, donc peu d'essais : par adresse 5 par heure ; toutes adresses réunies 10 par heure et 30 par jour."""
     t = time.time()
     for k in list(rates):
-        rates[k] = [x for x in rates[k] if t - x < 900]
+        rates[k] = [x for x in rates[k] if t - x < 86400]
         if not rates[k]: del rates[k]
-    return len(rates.get(ip, [])), sum(map(len, rates.values()))
+    tous = [x for l in rates.values() for x in l]; heure = lambda l: sum(t - x < 3600 for x in l)
+    return heure(rates.get(ip, [])) >= 5 or heure(tous) >= 10 or len(tous) >= 30
 @web.middleware
 async def entetes(r, handler):
     try: rep = await handler(r)
@@ -27,12 +32,13 @@ async def entetes(r, handler):
     return rep
 async def accueil(r):
     if valide(r): raise web.HTTPFound('/ecran/vnc.html?autoconnect=1&resize=scale&path=ws')
-    return page() if OUVERT else page('Écran fermé : il manque un mot de passe de 16 caractères au moins (ICE_CODE).', 503)
+    return page() if OUVERT else page(f'Écran fermé : {REFUS}.', 503)
 async def entrer(r):
-    ip = r.headers.get('X-Real-IP') or r.remote; a, tous = recents(ip)
+    ip = r.headers.get('X-Real-IP') or r.remote
     if not OUVERT: return page('Écran fermé.', 503)
-    if a >= 5 or tous >= 30: return page('Trop d’essais. Réessaie dans 15 minutes.', 429)
+    if bloque(ip): return page('Trop d’essais. Réessaie dans une heure.', 429)
     code = str((await r.post()).get('code', ''))
+    if bloque(ip): return page('Trop d’essais. Réessaie dans une heure.', 429)
     if not hmac.compare_digest(h(code), h(CODE)):
         rates.setdefault(ip, []).append(time.time()); print('porte : mot de passe refusé', flush=True); await asyncio.sleep(1); return page('Mot de passe refusé.', 401)
     for k in [k for k, f in sessions.items() if f < time.time()]: del sessions[k]
