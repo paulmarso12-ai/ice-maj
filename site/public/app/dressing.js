@@ -10,6 +10,7 @@ import { autres, etiquette, moiRetenu, sendA, sendDress, rafraichir } from './co
 import { SITES as AILLEURS, dispos, possible, texteAilleurs, publierSur } from './ailleurs.js';
 import { suiviPret, lireColis, listeColis, nbColis, limiteDe, limiteTxt, presse, litColis } from './colis.js';
 import { changerPrix } from './prix-dressing.js';
+import { dossierPossible, nomDossier, lireDossier, choisirDossier, oublierDossier, accordDossier, rangerPdf } from './dossier.js';
 const $ = s => document.querySelector(s), site = window.iceSite, FRAIS = 5 * 6e4, J = 864e5;
 export const auMoins = v => { const a = String(site.ext?.version || '0').split('.').map(Number), b = v.split('.').map(Number); for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return true; };
 export const v82 = () => !!site.ext && auMoins('8.2');
@@ -128,22 +129,27 @@ const RAISON = { 'pas encore d\'envoi': 'Vinted prépare le bordereau', 'bordere
 const skuDe = v => C.ctx.items.find(i => (v.items || []).some(id => [i.vintedUrl, i.ancienneUrl].some(u => (u || '').includes('/items/' + id))))?.fields?.sku;
 const colisDe = () => [...(moiRetenu() ? etat.envoyer.l : []), ...autres('envoyer').flatMap(x => (x.r.ventes || []).map(v => ({ ...v, mid: x.mid })))].filter(v => !annule(v));
 const estPret = v => v.pret === true || /^https:\/\//.test(v.url || '');
-const colis = v => { const sku = skuDe(v), pret = estPret(v); return `<div class="ac-l en">${image(v.photo)}<span><b>${esc(v.titre || 'Article')}</b><small>${esc([etiquette() && etiquette(v.mid), v.acheteur && 'Pour ' + v.acheteur, v.transporteur, sku && 'SKU ' + String(sku).replace(/^#/, '')].filter(Boolean).join(' · '))}</small>${avant(v) ? `<small class="${presse(avant(v)) ? 'vieux' : ''}">${esc(limiteTxt(avant(v)))}</small>` : ''}</span><small class="${pret ? 'plus' : ''}">${pret ? 'Bordereau prêt' : esc(RAISON[v.erreur] || 'Bordereau pas lu')}</small><span class="ac-px"><b>${esc(v.prix)}</b></span>${v.conv ? `<a class="btn" href="https://www.vinted.fr/inbox/${encodeURIComponent(v.conv)}" target="_blank" rel="noopener">Ouvrir</a>` : ''}</div>`; };
+const colis = v => { const sku = skuDe(v), pret = estPret(v); return `<div class="ac-l en">${image(v.photo)}<span><b>${esc(v.titre || 'Article')}</b><small>${esc([etiquette() && etiquette(v.mid), v.acheteur && 'Pour ' + v.acheteur, v.transporteur, sku && 'SKU ' + String(sku).replace(/^#/, '')].filter(Boolean).join(' · '))}</small>${avant(v) ? `<small class="${presse(avant(v)) ? 'vieux' : ''}">${esc(limiteTxt(avant(v)))}</small>` : ''}</span><small class="${pret ? 'plus' : ''}">${pret ? 'Bordereau prêt' : esc(RAISON[v.erreur] || 'Bordereau pas lu')}</small><span class="ac-px"><b>${esc(v.prix)}</b></span>${pret ? `<button type="button" class="btn" data-b="un" data-tid="${esc(v.tid)}" data-mid="${esc(v.mid || '')}" aria-label="Télécharger le bordereau : ${esc(v.titre || 'Article')}" ${telecharge ? 'disabled' : ''}>Télécharger</button>` : ''}${v.conv ? `<a class="vf-lien" href="https://www.vinted.fr/inbox/${encodeURIComponent(v.conv)}" target="_blank" rel="noopener">Voir sur Vinted</a>` : ''}</div>`; };
+const rangement = () => !dossierPossible() ? '' : `<p class="en-d">${nomDossier() ? `Rangés dans le dossier <b>${esc(nomDossier())}</b><button type="button" class="vf-lien" data-b="dossier">Changer</button><button type="button" class="vf-lien" data-b="sansDossier">Ne plus ranger ici</button>` : 'Les PDF vont dans tes téléchargements.<button type="button" class="vf-lien" data-b="dossier">Choisir un dossier</button>'}</p>`;
+async function dossier() { try { if (await choisirDossier()) toast(`Tes prochains bordereaux iront dans « ${esc(nomDossier())} ».`); } catch (e) { console.warn(e); toast('Chrome n\'a pas pu ouvrir ce dossier. Choisis-en un autre.'); } dessinerEnvoyer(); }
 export function dessinerEnvoyer() {
   if ($('#tab-envoyer').hidden) return; const e = etat.envoyer, bl = blocage(e), z = $('#enCorps'); relire('envoyer', e); if (bl) { z.innerHTML = bl; return; }
   const ch = chipsC(); if (vueC !== 'envoyer') { if (litColis()) { const b = $('#tab-envoyer [data-b="relire"]'); b.disabled = true; b.textContent = 'Lecture…'; } z.innerHTML = ch + listeColis(vueC); return; }
   const n = colisDe().filter(estPret).length;
-  z.innerHTML = ch + souci(e) + (colisDe().length ? `<div class="ac-c en-h"><span><b class="ac-gros">${plur(colisDe().length, 'colis', 'colis')}</b><small>${n ? `${plur(n, 'bordereau prêt', 'bordereaux prêts')}, avec la liste des colis en première page` : 'Les bordereaux arrivent bientôt'}</small></span><button type="button" class="btn primary" data-b="pdf" ${n && !telecharge ? '' : 'disabled'}>${telecharge ? 'Préparation…' : n > 1 ? 'Télécharger les bordereaux' : 'Télécharger le bordereau'}</button></div><div class="ac-c ac-liste">${parLimite(colisDe()).map(colis).join('')}</div>` : vide('Rien à envoyer', 'Tes prochaines ventes s\'afficheront ici avec leur bordereau.'));
+  z.innerHTML = ch + souci(e) + (colisDe().length ? `<div class="ac-c en-h"><span><b class="ac-gros">${plur(colisDe().length, 'colis', 'colis')}</b><small>${n ? `${plur(n, 'bordereau prêt', 'bordereaux prêts')}, avec la liste des colis en première page` : 'Les bordereaux arrivent bientôt'}</small></span><button type="button" class="btn primary" data-b="pdf" ${n && !telecharge ? '' : 'disabled'}>${telecharge ? 'Préparation…' : n > 1 ? 'Tout télécharger' : 'Télécharger le bordereau'}</button></div>${n ? rangement() : ''}<div class="ac-c ac-liste">${parLimite(colisDe()).map(colis).join('')}</div>` : vide('Rien à envoyer', 'Tes prochaines ventes s\'afficheront ici avec leur bordereau.'));
 }
-async function pdf() {
-  if (telecharge) return; telecharge = true; dessinerEnvoyer();
+// un : { tid, mid } pour un seul bordereau, rien pour tous
+async function pdf(un) {
+  if (telecharge) return; telecharge = true; const accord = accordDossier(); dessinerEnvoyer(); // l'accord se demande tout de suite, pendant le clic
   try {
     // les bordereaux d'un autre compte se demandent à son Chrome au moment d'imprimer
-    const l = moiRetenu() ? etat.envoyer.l.filter(v => !annule(v)) : [], muets = []; for (const mid of new Set(colisDe().map(v => v.mid).filter(Boolean))) { const x = await sendA(mid, { type: 'bordereauxListe' }); if (x?.ok) l.push(...(x.ventes || []).filter(v => !annule(v))); else muets.push(etiquette(mid) || 'un compte'); }
+    let l = !un ? moiRetenu() ? etat.envoyer.l : [] : un.mid ? [] : etat.envoyer.l; const muets = [];
+    for (const mid of un ? [un.mid].filter(Boolean) : new Set(colisDe().map(v => v.mid).filter(Boolean))) { const x = await sendA(mid, { type: 'bordereauxListe' }); if (x?.ok) l = [...l, ...(x.ventes || [])]; else muets.push(etiquette(mid) || 'un compte'); }
+    l = l.filter(v => !annule(v) && (!un || String(v.tid) === un.tid));
     if (!l.length) throw new Error(muets.length ? `Pas de réponse de ${muets.join(', ')}. Ouvre son Chrome et recommence.` : 'Aucun bordereau à imprimer pour l\'instant.');
-    const r = await site.rpc('bordereauxPdf', [l, { recap: true, pied: true }]), a = document.createElement('a'), u = URL.createObjectURL(new Blob([r.pdf], { type: 'application/pdf' }));
-    a.href = u; a.download = r.nom || 'bordereaux.pdf'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 6e4); const k = (r.lignes || []).filter(x => !x.ok).length;
-    toast(k ? `PDF téléchargé, mais ${plur(k, 'bordereau manque', 'bordereaux manquent')}. Clique « Actualiser » et recommence.` : muets.length ? `PDF téléchargé, mais sans ${esc(muets.join(', '))} : son Chrome n'a pas répondu.` : 'PDF téléchargé.');
+    const r = await site.rpc('bordereauxPdf', [l, { recap: !un, pied: true }]), ou = await rangerPdf(r.pdf, un ? `Bordereau ${String(l[0].titre || 'Vinted').slice(0, 70)}.pdf` : r.nom || 'bordereaux.pdf', await accord), k = (r.lignes || []).filter(x => !x.ok).length;
+    const fait = ou.dossier ? `PDF rangé dans « ${esc(ou.dossier)} »` : ou.rate ? 'Dossier pas accessible : PDF mis dans tes téléchargements' : 'PDF téléchargé';
+    toast(k ? `${fait}, mais ${plur(k, 'bordereau manque', 'bordereaux manquent')}. Clique « Actualiser » et recommence.` : muets.length ? `${fait}, mais sans ${esc(muets.join(', '))} : son Chrome n'a pas répondu.` : fait + '.');
   } catch (e) { toast(/7 jours/.test(e.message) ? 'Ces bordereaux ont expiré. Clique « Actualiser » et recommence.' : esc(e.message)); }
   telecharge = false; dessinerEnvoyer();
 }
@@ -154,9 +160,9 @@ export function initDressing() {
   $('#tab-dressing').onclick = e => { const b = e.target.closest('[data-b],[data-v],[data-pd]'); if (!b) return; if (b.dataset.pd) { const g = b.dataset.pd.split(',').map(id => mesAnnonces().find(a => a.vintedId === id)).filter(Boolean); pasDouble(g); g.forEach(a => choix.delete(a.vintedId)); return dessinerDressing(); } if (b.dataset.v) { vue = b.dataset.v; montre = 60; choix.clear(); return dessinerDressing(); } B[b.dataset.b] ? B[b.dataset.b]() : bouger('dressing', b.dataset.b); };
   $('#tab-dressing').addEventListener('change', e => { if (e.target.id === 'drTri') { tri = e.target.value; return liste(); } const c = e.target.closest('.dr'); if (!c) return; e.target.checked ? choix.add(c.dataset.id) : choix.delete(c.dataset.id); c.classList.toggle('on', e.target.checked); barre(); });
   $('#tab-dressing').addEventListener('input', e => { if (e.target.id === 'drQ') { cherche = e.target.value; montre = 60; liste(); } });
-  $('#tab-envoyer').onclick = e => { const b = e.target.closest('[data-b],[data-vc]'); if (!b) return; if (b.dataset.vc) { vueC = b.dataset.vc; dessinerEnvoyer(); return void lireColis(vueC === 'achats' ? 'achats' : 'ventes'); } if (b.dataset.b === 'relire') { lireColis('ventes', { age: 0 }); if (vueC === 'achats') lireColis('achats', { age: 0 }); if (vueC !== 'envoyer') return; } b.dataset.b === 'pdf' ? pdf() : bouger('envoyer', b.dataset.b); };
+  $('#tab-envoyer').onclick = e => { const b = e.target.closest('[data-b],[data-vc]'); if (!b) return; if (b.dataset.vc) { vueC = b.dataset.vc; dessinerEnvoyer(); return void lireColis(vueC === 'achats' ? 'achats' : 'ventes'); } if (b.dataset.b === 'relire') { lireColis('ventes', { age: 0 }); if (vueC === 'achats') lireColis('achats', { age: 0 }); if (vueC !== 'envoyer') return; } b.dataset.b === 'pdf' ? pdf() : b.dataset.b === 'un' ? pdf({ tid: b.dataset.tid, mid: b.dataset.mid }) : b.dataset.b === 'dossier' ? dossier() : b.dataset.b === 'sansDossier' ? oublierDossier().then(dessinerEnvoyer) : bouger('envoyer', b.dataset.b); };
   addEventListener('ice-colis', dessinerEnvoyer);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!$('#tab-dressing').hidden) ouvrirDressing(); if (!$('#tab-envoyer').hidden) ouvrirEnvoyer(); } });
   addEventListener('ice-comptes', () => { choix.clear(); dessinerDressing(); dessinerEnvoyer(); });
-  pastille(); suivreRetouches(() => suivre(true));
+  lireDossier().then(dessinerEnvoyer); pastille(); suivreRetouches(() => suivre(true));
 }
