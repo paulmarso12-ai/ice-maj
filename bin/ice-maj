@@ -1,0 +1,65 @@
+#!/usr/bin/python3 -I
+"""Installe la dernière version signée d'ICE. Rien n'est changé si la signature est fausse."""
+import base64, hashlib, io, json, os, re, shutil, struct, subprocess, sys, tempfile, time, urllib.request, zipfile
+URL = 'https://raw.githubusercontent.com/paulmarso12-ai/ice-maj/main/'
+PUB = {'x': 'V4ahMOMtzhOJAomLY-Y_kbLALK7mnYbRXJDBZsVY7R4', 'y': '-RVTJrr-7cJaxumHHV4oCLOskvhHD1ZFITtapHrApqo'}  # clé publique d'ICE (lib/licence.js)
+B = '/var/lib/ice/'; DEPOT = B + 'depot/'; CLE = B + 'secret/ice.pem'
+b64u = lambda t: base64.urlsafe_b64decode(t + '=' * (-len(t) % 4))
+num = lambda v: tuple(int(x) for x in v.split('.'))
+def lire(nom, maxi):
+    with urllib.request.urlopen(URL + nom + '?t=%d' % time.time(), timeout=60) as r:
+        d = r.read(maxi + 1)
+    if len(d) > maxi: raise SystemExit('✗ fichier trop gros')
+    return d
+def signature_ok(data, sig):
+    if len(sig) != 64: return False
+    def ent(b):
+        b = b.lstrip(b'\0') or b'\0'
+        return b'\x02' + bytes([len(b) + (b[0] >> 7)]) + (b'\0' if b[0] >> 7 else b'') + b
+    rs = ent(sig[:32]) + ent(sig[32:])
+    spki = bytes.fromhex('3059301306072a8648ce3d020106082a8648ce3d030107034200') + b'\x04' + b64u(PUB['x']) + b64u(PUB['y'])
+    with tempfile.TemporaryDirectory() as d:
+        for n, c in (('k', spki), ('s', b'\x30' + bytes([len(rs)]) + rs), ('z', data)): open(d + '/' + n, 'wb').write(c)
+        return subprocess.run(['openssl', 'dgst', '-sha256', '-verify', d + '/k', '-keyform', 'DER', '-signature', d + '/s', d + '/z'], capture_output=True).returncode == 0
+def var(n):
+    o = b''
+    while True:
+        o += bytes([(n & 127) | (128 if n > 127 else 0)]); n >>= 7
+        if not n: return o
+champ = lambda n, d: var(n << 3 | 2) + var(len(d)) + d
+def crx(zipb):  # format CRX3 de Chrome, signé avec la clé de ce serveur
+    pub = subprocess.run(['openssl', 'pkey', '-in', CLE, '-pubout', '-outform', 'DER'], capture_output=True, check=True).stdout
+    entete = champ(1, hashlib.sha256(pub).digest()[:16])
+    msg = b'CRX3 SignedData\0' + struct.pack('<I', len(entete)) + entete + zipb
+    sig = subprocess.run(['openssl', 'dgst', '-sha256', '-sign', CLE], input=msg, capture_output=True, check=True).stdout
+    h = champ(2, champ(1, pub) + champ(2, sig)) + champ(10000, entete)
+    return b'Cr24' + struct.pack('<II', 3, len(h)) + h + zipb
+def ecrire(nom, d):
+    t = DEPOT + '.' + nom
+    with open(t, 'wb') as f: f.write(d)
+    os.chmod(t, 0o644); os.replace(t, DEPOT + nom)
+def main():
+    os.umask(0o022)
+    actuelle = open(B + 'version').read().strip() if os.path.exists(B + 'version') else '0'
+    info = json.loads(lire('version.json', 20000)); v = str(info['version'])
+    if not re.fullmatch(r'\d+(\.\d+){1,3}', v): raise SystemExit('✗ version illisible')
+    if num(v) <= num(actuelle): print('ICE est à jour (v%s).' % actuelle); return 0
+    z = lire('ice-vinted.zip', 60_000_000)
+    if not signature_ok(z, b64u(info['sig'])): raise SystemExit('✗ signature fausse : mise à jour refusée, rien n\'a changé')
+    src = zipfile.ZipFile(io.BytesIO(z)); out = io.BytesIO()
+    man = json.loads(src.read('ice-vinted/manifest.json'))
+    if man['version'] != v: raise SystemExit('✗ version du zip incohérente')
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as o:
+        for i in src.infolist():
+            n = i.filename.removeprefix('ice-vinted/')
+            if n and not n.endswith('/') and '..' not in n and not n.startswith('/'): o.writestr(n, src.read(i) if n != 'manifest.json' else json.dumps({**man, 'update_url': 'file://' + DEPOT + 'maj.xml'}))
+    ident = open(B + 'identifiant').read().strip()
+    ecrire('ice.crx', crx(out.getvalue()))
+    ecrire('maj.xml', ('<?xml version="1.0" encoding="UTF-8"?><gupdate xmlns="http://www.google.com/update2/response" protocol="2.0"><app appid="%s"><updatecheck codebase="file:///var/lib/ice/depot/ice.crx" version="%s"/></app></gupdate>' % (ident, v)).encode())
+    p = '/etc/opt/chrome/policies/managed/ice.json'; r = json.load(open(p))  # Chrome relit cette règle en direct et installe aussitôt la version exigée
+    r['ExtensionSettings'] = {'*': {'installation_mode': 'blocked'}, ident: {'installation_mode': 'force_installed', 'update_url': 'file://' + DEPOT + 'maj.xml', 'minimum_version_required': v}}
+    with open(p + '.tmp', 'w') as f: json.dump(r, f, indent=1)
+    os.replace(p + '.tmp', p)
+    with open(B + 'version', 'w') as f: f.write(v)
+    print('ICE v%s installé (avant : v%s).' % (v, actuelle)); return 10
+if __name__ == '__main__': sys.exit(main())

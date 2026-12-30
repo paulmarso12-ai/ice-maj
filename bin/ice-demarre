@@ -1,0 +1,30 @@
+#!/bin/bash
+# Programme principal du conteneur : prépare le volume, lance l'écran, Chrome et la porte, et les relance s'ils tombent.
+set -u; umask 022; rm -f /run/fin
+R=/etc/opt/chrome/policies/managed/ice.json; CODE="${ICE_CODE:-}"; PORT="${PORT:-8080}"; unset ICE_CODE
+mountpoint -q /data || [ "${ICE_ESSAI:-}" = 1 ] || { echo "✗ Il manque le volume /data : sans lui, tout serait perdu au redémarrage. Arrêt."; exit 1; }
+install -d -m 755 /data /data/ice /data/ice/depot; install -d -m 700 /data/ice/secret; install -d -m 700 -o ice -g ice /data/chrome
+install -d -m 2750 -o ice -g porte /run/ice; install -d -m 1777 /tmp/.X11-unix
+[ -s /data/ice/secret/ice.pem ] || (umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /data/ice/secret/ice.pem 2>/dev/null)
+openssl pkey -in /data/ice/secret/ice.pem -pubout -outform DER | sha256sum | head -c 32 | tr 0-9a-f a-p > /data/ice/identifiant
+chrome_maj() { DEBIAN_FRONTEND=noninteractive; export DEBIAN_FRONTEND; timeout 300 bash -c 'apt-get update -q && apt-get install -y -q --only-upgrade google-chrome-stable' >/dev/null 2>&1 || echo "Chrome : mise à jour impossible pour l'instant"; google-chrome-stable --version; }
+ice_maj() { /opt/ice/bin/ice-maj; local r=$?; if [ $r = 10 ]; then cp "$R" /data/ice/regles.json; fi; [ $r = 0 ] || [ $r = 10 ]; }
+chrome_maj
+cp /opt/ice/regles.json "$R"; [ -f /data/ice/version ] && mv /data/ice/version /data/ice/version.avant
+if ! ice_maj; then
+  if [ -s /data/ice/regles.json ] && [ -s /data/ice/depot/ice.crx ]; then echo "ICE : on repart avec la version déjà gardée"; cp /data/ice/regles.json "$R"; mv /data/ice/version.avant /data/ice/version
+  else echo "✗ ICE n'a pas pu être téléchargé"; exit 1; fi
+fi
+boucle() { while [ ! -e /run/fin ]; do "$@"; echo "relance : $*"; sleep 5; done; }
+ice() { setpriv --reuid ice --regid ice --init-groups env -i PATH="$PATH" HOME=/home/ice ICE_CHROME_PLUS="${ICE_CHROME_PLUS:-}" "$@"; }
+porte() { env -i PATH="$PATH" setpriv --reuid porte --regid porte --init-groups --no-new-privs /opt/ice/bin/ice-porte "$PORT" <<< "$CODE"; }
+fin() { trap - TERM INT; touch /run/fin; pkill -TERM -u ice -x chrome; for _ in $(seq 16); do pgrep -u ice -x chrome >/dev/null || break; sleep .5; done; kill 0; exit 0; }
+trap fin TERM INT
+boucle ice /opt/ice/bin/ice-ecran 2>/dev/null &
+boucle porte &
+boucle ice /opt/ice/bin/ice-chrome 2>/dev/null &
+( [ -d /data/chrome/Default/Sync\ Extension\ Settings ] || [ -f /data/ice/deja ] || { sleep 40; pkill -TERM -u ice -x chrome; touch /data/ice/deja; }   # 1er démarrage : on rouvre les pages avec ICE installé
+  H=$(date +%F); while :; do sleep $((3000 + RANDOM % 600)); ice_maj
+    if [ "$(date +%-H)" = 5 ] && [ "$(date +%F)" != "$H" ]; then H=$(date +%F); chrome_maj; pkill -TERM -u ice -x chrome; fi
+  done ) &
+while :; do sleep 3600 & wait $!; done

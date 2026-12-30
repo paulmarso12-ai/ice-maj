@@ -1,0 +1,4 @@
+#!/bin/bash
+rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 /run/ice/ecran.sock
+# Aucun port réseau : l'écran n'existe que par un fichier local, lu seulement par la porte (mot de passe)
+exec Xtigervnc :1 -geometry 1440x900 -depth 24 -nolisten tcp -rfbport -1 -rfbunixpath /run/ice/ecran.sock -rfbunixmode 0660 -SecurityTypes None -AlwaysShared -desktop ICE

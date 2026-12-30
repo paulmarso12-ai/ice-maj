@@ -1,0 +1,25 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "Dockerfile"
+  },
+  "deploy": {
+    "healthcheckPath": "/sante",
+    "healthcheckTimeout": 600,
+    "restartPolicyType": "ALWAYS",
+    "drainingSeconds": 20,
+    "multiRegionConfig": {
+      "europe-west4-drams3a": {
+        "numReplicas": 1
+      }
+    },
+    "requiredMountPath": "/data",
+    "limitOverride": {
+      "containers": {
+        "cpu": 2,
+        "memoryBytes": 2000000000
+      }
+    }
+  }
+}

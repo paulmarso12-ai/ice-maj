@@ -1,0 +1,65 @@
+#!/usr/bin/python3 -I
+"""Porte devant l'écran du serveur : un mot de passe long, puis noVNC. Sans mot de passe valable, l'écran reste fermé."""
+import asyncio, hashlib, hmac, os, secrets, sys, time
+from aiohttp import web, WSMsgType
+CODE = sys.stdin.readline().rstrip('\n'); PORT = int(sys.argv[1]); SOCK = '/run/ice/ecran.sock'; NOVNC = '/usr/share/novnc'
+OUVERT = len(CODE) >= 16; DUREE = 3600; NOM = '__Host-ice'
+sessions, rates = {}, {}   # jeton -> fin ; adresse -> heures des essais ratés
+h = lambda t: hashlib.sha256(t.encode()).digest()
+PAGE = '''<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport content="width=device-width"><title>ICE</title>
+<style>body{font:16px system-ui;display:grid;place-items:center;height:90vh;margin:0;color:#111}form{display:grid;gap:12px;width:280px}input,button{font:inherit;padding:10px;border:1px solid #bbb}button{background:#111;color:#fff;border:0}</style>
+<form method=post action=/entrer><b>Écran du serveur ICE</b>%s<input type=password name=code autofocus autocomplete=current-password placeholder="Mot de passe"><button>Entrer</button></form>'''
+def page(msg='', st=200): return web.Response(text=PAGE % (f'<span>{msg}</span>' if msg else ''), content_type='text/html', status=st)
+def valide(r): return sessions.get(r.cookies.get(NOM, ''), 0) > time.time()
+def recents(ip):
+    t = time.time()
+    for k in list(rates):
+        rates[k] = [x for x in rates[k] if t - x < 900]
+        if not rates[k]: del rates[k]
+    return len(rates.get(ip, [])), sum(map(len, rates.values()))
+@web.middleware
+async def entetes(r, handler):
+    try: rep = await handler(r)
+    except web.HTTPException as e: rep = e
+    if not rep.prepared:
+        rep.headers.update({'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Strict-Transport-Security': 'max-age=31536000'})
+    if isinstance(rep, web.HTTPException): raise rep
+    return rep
+async def accueil(r):
+    if valide(r): raise web.HTTPFound('/ecran/vnc.html?autoconnect=1&resize=scale&path=ws')
+    return page() if OUVERT else page('Écran fermé : il manque un mot de passe de 16 caractères au moins (ICE_CODE).', 503)
+async def entrer(r):
+    ip = r.headers.get('X-Real-IP') or r.remote; a, tous = recents(ip)
+    if not OUVERT: return page('Écran fermé.', 503)
+    if a >= 5 or tous >= 30: return page('Trop d’essais. Réessaie dans 15 minutes.', 429)
+    code = str((await r.post()).get('code', ''))
+    if not hmac.compare_digest(h(code), h(CODE)):
+        rates.setdefault(ip, []).append(time.time()); print('porte : mot de passe refusé', flush=True); await asyncio.sleep(1); return page('Mot de passe refusé.', 401)
+    for k in [k for k, f in sessions.items() if f < time.time()]: del sessions[k]
+    j = secrets.token_urlsafe(32); sessions[j] = time.time() + DUREE; print('porte : écran ouvert pour 1 heure au plus', flush=True)
+    rep = web.HTTPFound('/'); rep.set_cookie(NOM, j, max_age=DUREE, secure=True, httponly=True, samesite='Strict', path='/'); raise rep
+async def fichiers(r):
+    if not valide(r): raise web.HTTPFound('/')
+    f = os.path.realpath(os.path.join(NOVNC, r.match_info['f']))
+    if not f.startswith(NOVNC + '/') or not os.path.isfile(f): raise web.HTTPNotFound()
+    return web.FileResponse(f)
+async def ws(r):
+    if not valide(r) or r.headers.get('Origin', '').split('://')[-1] != r.host: raise web.HTTPForbidden()
+    fin = sessions[r.cookies[NOM]]
+    try: lec, ecr = await asyncio.open_unix_connection(SOCK)
+    except OSError: raise web.HTTPServiceUnavailable()
+    w = web.WebSocketResponse(protocols=('binary',), max_msg_size=2**22); await w.prepare(r)
+    async def sortie():
+        while d := await lec.read(65536): await w.send_bytes(d)
+    async def entree():
+        async for m in w:
+            if m.type != WSMsgType.BINARY: break
+            ecr.write(m.data); await ecr.drain()
+    ts = [asyncio.create_task(x()) for x in (sortie, entree)]
+    await asyncio.wait(ts, timeout=max(0, fin - time.time()), return_when=asyncio.FIRST_COMPLETED)
+    for t in ts: t.cancel()
+    await asyncio.gather(*ts, return_exceptions=True); ecr.close(); await w.close(); return w
+async def sante(r): return web.Response(text='ok')
+app = web.Application(middlewares=[entetes], client_max_size=4096)
+app.add_routes([web.get('/', accueil), web.post('/entrer', entrer), web.get('/ecran/{f:.+}', fichiers), web.get('/ws', ws), web.get('/sante', sante)])
+web.run_app(app, host=None, port=PORT, access_log=None, print=None)

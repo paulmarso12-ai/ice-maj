@@ -1,3 +1,3 @@
-# ICE – mises à jour
-Ce dépôt contient seulement la dernière version d'ICE (ice-vinted.zip) et version.json, signés.
-Mise à jour : dans ICE, Réglages › « Mettre à jour ICE ».
+# ICE dans un conteneur
+Un Google Chrome normal avec l'extension ICE, un volume sur `/data` et un écran protégé par mot de passe (`ICE_CODE`, 16 caractères au moins).
+Aucun mot de passe ni clé n'est dans ce dépôt.

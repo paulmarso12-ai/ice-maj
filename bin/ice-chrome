@@ -1,0 +1,14 @@
+#!/bin/bash
+umask 077
+export DISPLAY=:1 LANG=fr_FR.UTF-8 LANGUAGE=fr TZ=Europe/Paris HOME=/home/ice
+for _ in $(seq 30); do xdpyinfo >/dev/null 2>&1 && break; sleep 1; done
+openbox >/dev/null 2>&1 &
+vncconfig -nowin >/dev/null 2>&1 &
+rm -f /data/chrome/Singleton*
+P=/data/chrome/Default/Preferences   # coupure de courant : pas de bulle « Restaurer les pages »
+[ -f "$P" ] && sed -i 's/"exit_type":"Crashed"/"exit_type":"Normal"/' "$P"
+# Fenêtre cachée ou non, les onglets de travail d'ICE ne doivent jamais être ralentis
+BAC=; unshare -U true 2>/dev/null || BAC=--no-sandbox
+[ -z "$BAC" ] || echo "Chrome tourne sans sa protection interne (l'hébergeur ne la permet pas)."
+exec dbus-run-session -- google-chrome-stable --user-data-dir=/data/chrome --lang=fr --start-maximized --no-first-run --no-default-browser-check \
+  --password-store=basic --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-dev-shm-usage --disk-cache-size=100000000 $BAC ${ICE_CHROME_PLUS:-}
