@@ -1,0 +1,55 @@
+/* Le style d'ICE : nuit bleutée ou blanc givré, coin taillé comme le glaçon du logo */
+:root{--bg:#081120;--surface:#0e1a2e;--surface-2:#122038;--surface-3:#182947;--hover:#101e35;--bd:#1d3050;--bd-2:#152541;--bd-strong:#2b4470;--txt:#eaf3fc;--txt-2:#c0d0e4;--mut:#87a0bf;--glass:rgba(8,17,32,.88);--taille:14px}
+[data-theme="clair"]{--bg:#f1f7fc;--surface:#fff;--surface-2:#fff;--surface-3:#e6f0f8;--hover:#e8f2fa;--bd:#d3e3f0;--bd-2:#dbe8f2;--bd-strong:#b4cde0;--txt:#0c2036;--txt-2:#33506c;--mut:#567089;--glass:rgba(241,247,252,.92)}
+.btn.primary:not(.pale,.tb7 .btn),#argent,#kpis,.tuile.prim,#tableau .tb7 .phs img,.bloc,.rg-carte,.rc-hero,.rc-kpi,.rc-t,.rc-g,.rc-carte,.rc-c,.tp,.ap section,.cpt,.hcard,.ub-q,.v7-modal{border-radius:6px!important;clip-path:polygon(0 0,calc(100% - var(--taille)) 0,100% var(--taille),100% 100%,0 100%)}
+#tableau .tb7 .phs img{--taille:10px;border:0!important}
+.btn.primary:not(.pale,.tb7 .btn){padding-right:26px!important}
+.btn.primary:focus-visible{outline:2px solid var(--on-ice)!important;outline-offset:-5px}
+/* le glaçon */
+#glacon{flex:none;width:52px;height:52px;margin-right:4px}
+.cube{width:100%;height:100%;display:block}
+.cube .f1{fill:#d3efff}.cube .f2{fill:#3fb0f5}.cube .f3{fill:#8bd3ff}.cube .f4{fill:#fff}
+[data-theme="clair"] .cube .f1{fill:#8bd3ff}[data-theme="clair"] .cube .f2{fill:#0a74b0}[data-theme="clair"] .cube .f3{fill:#3fb0f5}[data-theme="clair"] .cube .f4{fill:#12385a}
+.cube .vide path{fill:var(--surface-3)!important}
+#vLot .ub-bar{display:none}
+/* l'argent */
+#argent{--taille:22px;display:flex;align-items:center;gap:44px;margin:0 0 34px;padding:20px 40px 20px 24px;background:var(--surface-2)}
+#argent[hidden],#glacon[hidden],.lot-prep #argent{display:none}
+#argent .ch{display:flex;flex-direction:column;gap:3px}
+#argent .ch>span:first-child{font-size:13px;color:var(--mut)}
+#argent .ch b{font-size:22px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#argent .gain b{color:var(--ice)}#argent .pale b{color:var(--mut)}
+#argent .fois{margin-left:auto;font-size:34px;font-weight:700;letter-spacing:-.03em;color:var(--mut)}
+#argent .fois.ok{color:var(--ice)}
+#argent .saisie{font-size:15px;color:var(--mut)}
+#argent input{width:104px;padding:5px 8px;font-size:15px;background:var(--bg)}
+@media(max-width:640px){#argent{gap:12px 24px;flex-wrap:wrap;padding:16px 30px 16px 16px}#argent .ch b{font-size:18px}#argent .fois{font-size:26px}#glacon{width:42px;height:42px}}
+/* les cartes : un aplat sans contour, coin taillé */
+.bloc,.rg-carte,.rc-hero,.rc-kpi,.rc-t,.rc-g,.rc-carte,.rc-c,.tp,.ap section,.cpt,.hcard,.ub-q{--taille:18px;border:0!important;background:var(--surface-2)!important}
+.v7-modal{--taille:22px;border:0!important}
+.tuile:not(.prim),.bigdrop,.btn:not(.primary){border-radius:6px!important}
+.bloc .chips button,.bloc .tuiles4 button{border-radius:6px!important}
+#blocGenres.ici{animation:ici-glace 1.2s}@keyframes ici-glace{30%{background:var(--ice-l)}}
+/* le glaçon à la place des barres */
+.tr-prog{visibility:hidden}
+.pb .cube,.pb-g{flex:none;width:30px;height:32px}
+.pb .cube{margin-right:2px}
+.lc-cube{flex:none;width:36px;height:38px}
+/* le gain dans la liste */
+.lc-gain{display:flex;align-items:baseline;gap:12px;margin-right:22px;white-space:nowrap;font-variant-numeric:tabular-nums}.lc-gain b{font-size:15px;font-weight:600;color:var(--txt-2)}.lc-gain.gain b{color:var(--ice)}
+.lc-gain .fois{font-size:20px;font-weight:700;letter-spacing:-.02em;color:var(--mut)}.lc-gain .fois.ok{color:var(--ice)}
+/* Ventes : la même carte d'argent */
+#kpis{--taille:22px;display:flex!important;flex-wrap:wrap;align-items:center;gap:16px 44px!important;padding:20px 40px 20px 24px;background:var(--surface-2)}
+#kpis .ch{display:flex;flex-direction:column;gap:3px}#kpis .ch>span{font-size:13px;color:var(--mut)}#kpis .ch b{font-size:22px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+#kpis .gain b{color:var(--ice)}#kpis .pale b{color:var(--mut)}#kpis .fois{margin-left:auto;font-size:34px;font-weight:700;letter-spacing:-.03em;color:var(--mut)}#kpis .fois.ok{color:var(--ice)}
+#kpis p{flex:0 0 100%;margin:0;font-size:13px;color:var(--mut)}
+#argent input{appearance:textfield;-moz-appearance:textfield}#argent input::-webkit-inner-spin-button{display:none}
+@media(max-width:640px){.lothead{position:relative}#glacon{position:absolute;right:0;top:-6px;margin:0}#argent .fois{margin-left:0}.lc-cube{width:30px;height:32px}.lc-th{display:none!important}.lc-gain{margin:0;gap:8px;flex-direction:column;align-items:flex-end}.lc-gain .fois{font-size:16px}#kpis{padding:16px 30px 16px 16px;gap:14px 26px!important}#kpis .ch b{font-size:18px!important}}
+@media(max-width:640px){.home-head h1{font-size:24px!important;white-space:nowrap}#btnNouveauLot{white-space:nowrap;padding:10px 20px 10px 12px!important;font-size:14px}#table select{min-width:104px}#table td:nth-child(2){min-width:130px}}
+/* Étiquettes SKU à imprimer : 4 × 10 par page A4 */
+.etq-c{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:16px 0}.etq-c label{font-size:13px;color:var(--mut)}.etq-c input{width:100%;box-sizing:border-box;margin-top:5px;font-size:16px}
+#planche{display:none}
+@page{size:A4;margin:10mm}
+@media print{body:has(#planche)>*{display:none!important}body:has(#planche){background:#fff!important}body>#planche{display:block!important}#planche div{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:27mm;break-after:page}#planche div:last-child{break-after:auto}#planche span{display:grid;place-items:center;border:1px dashed #999;font:700 34px/1 Arial,sans-serif;color:#000;letter-spacing:.02em}}
+#hAppris .ap{background:none;border:0;padding:0;box-shadow:none}
+.btn.rouge,.btn.rouge:hover{background:none;color:var(--err);border-color:var(--err-bd)}.btn.rouge:hover{background:var(--err-l)}

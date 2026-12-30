@@ -112,20 +112,21 @@ const marquer = () => {
 };
 const allumer = (b, o) => { b.classList.toggle('on', o); o ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); };
 
+const langues = () => `<span class="lg" role="group" aria-label="Langue">${[['fr', 'FR', 'Français'], ['en', 'EN', 'English']].map(([k, t, n]) => `<button type="button" data-lg="${k}" lang="${k}" title="${n}" aria-pressed="${window.iceLangue?.l === k}">${t}</button>`).join('')}</span>`;
 export function initCoque() {
   const m = document.createElement('div'); m.id = 'menuSite';
   m.innerHTML = HAUT.map(([id, nom], i) => `<button type="button" class="lien${RANGE.includes(id) ? ' plus-nav' : ''}" data-m="${id}" data-i="${i}">${trait(NAV[id])}<span>${nom}</span></button>`).join('')
     + ['journal', 'recap', 'reglages'].map((id, k) => { const i = COMPTE.findIndex(x => x[0] === id); return `<button type="button" class="lien plus-nav${k ? '' : ' sep'}" data-m="${id}" data-i="${i}">${trait(NAV[id])}<span>${COMPTE[i][1]}</span></button>`; }).join('')
-    + `<span class="mc"><button type="button" id="btnCompte" aria-label="Mon compte">${trait(TR.compte)}</button><div id="popCompte" class="pop"><div id="lienExt"></div><hr>${lignes(COMPTE, true)}<p class="ver-ice"></p></div></span><p class="ver-ice"></p>`;
+    + `<span class="mc"><button type="button" id="btnCompte" aria-label="Mon compte">${trait(TR.compte)}</button>${langues()}<div id="popCompte" class="pop"><div id="lienExt"></div><hr>${lignes(COMPTE, true)}${langues()}<p class="ver-ice"></p></div></span><p class="ver-ice"></p>`;
   $('header .top-r').append(m);
-  m.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; [...HAUT, ...COMPTE].find(x => x[0] === b.dataset.m)[2](); if (b.dataset.m !== 'theme') scrollTo(0, 0); marquer(); });
+  m.addEventListener('click', e => { const g = e.target.closest('[data-lg]'); if (g) return window.iceLangue?.changer(g.dataset.lg); const b = e.target.closest('[data-i]'); if (!b) return; [...HAUT, ...COMPTE].find(x => x[0] === b.dataset.m)[2](); if (b.dataset.m !== 'theme') scrollTo(0, 0); marquer(); });
   deroulant($('#btnCompte'), $('#popCompte'), () => { $('#popCompte [data-m="theme"]').textContent = document.documentElement.dataset.theme === 'clair' ? 'Mode sombre' : 'Mode clair'; });
   const l = document.createElement('span'); l.className = 'mc';
   l.innerHTML = `<button type="button" class="btn" id="btnLotPlus" aria-label="Autres actions du lot">⋯</button><div class="pop">${lignes(LOT)}</div>`;
   const fin = document.createElement('button'); fin.type = 'button'; fin.className = 'btn primary'; fin.id = 'btnOptFin'; fin.textContent = 'Terminé'; fin.onclick = () => { document.body.classList.remove('lot-options'); scrollTo(0, 0); };
   $('.lotactions').append(l, fin);
   l.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) LOT[b.dataset.i][1](); });
-  deroulant(l.firstChild, l.lastChild, () => { [...l.querySelectorAll('[data-i]')].find(b => /d'origine/.test(b.textContent)).hidden = !photosIADuLot(lotActuel()?.id).length; });
+  deroulant(l.firstChild, l.lastChild, () => { [...l.querySelectorAll('[data-i]')].find(b => /d'origine|original photos/.test(b.textContent)).hidden = !photosIADuLot(lotActuel()?.id).length; });
   const n = document.createElement('nav'); n.id = 'cote'; n.setAttribute('aria-label', 'Rubriques'); $('main').prepend(n);
   n.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; COTE[n.dataset.c].flatMap(x => x[1]).find(x => x[0] === b.dataset.c)[3](); scrollTo(0, 0); marquer(); });
   comptes(); initPreparer(); initPrets(); initPortees(); initDoubles(); initAidePanneau(); initArgent(); initJournal(); initApercu(); initMiseAJour(); initDressing(); initDiscussions(); initComptes(); initProxy(); initApi(); initDiscord(); initStock(); addEventListener('ice-api', marquer); initRecuperer().catch(console.error); initPassage().catch(console.error);
@@ -133,8 +134,8 @@ export function initCoque() {
   marquer(); etatLien(); if (site.ext) suivreProfil();
   addEventListener('ice-installer', installer);
   // adresses ouvertes par l'extension : notifications et première installation
-  const aller = () => { if (location.hash === '#installer') return installer(); if (location.hash === '#messages') { reglage('rgPourToi')(); return marquer(); } const m = { '#bienvenue': 'lots', '#dressing': 'dressing', '#envoyer': 'envoyer' }[location.hash]; if (m) HAUT.find(x => x[0] === m)[2](); };
-  addEventListener('hashchange', aller); depart === '#installer' ? installer() : aller(); if ((depart.length < 2 || depart === '#accueil') && aDesVentes()) HAUT[0][2]();
+  const aller = (h = location.hash) => { if (h === '#installer') return installer(); if (h === '#messages') { reglage('rgPourToi')(); return marquer(); } const m = { '#bienvenue': 'lots', '#dressing': 'dressing', '#envoyer': 'envoyer' }[h]; if (m) HAUT.find(x => x[0] === m)[2](); };
+  addEventListener('hashchange', () => aller()); depart === '#installer' ? installer() : aller(depart); if ((depart.length < 2 || depart === '#accueil') && aDesVentes()) HAUT[0][2]();
   document.body.classList.add('pret');
 }
 

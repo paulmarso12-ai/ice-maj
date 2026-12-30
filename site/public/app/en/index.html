@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ICE</title>
+<link rel="icon" href="/logo/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
+<script src="langue.js"></script>
+<script src="pont-site.js"></script>
+<script src="theme.js"></script>
+<script src="/intro.js" data-intro="monte"></script>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="v7/v7.css">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="glace.css">
+<link rel="stylesheet" href="allure.css">
+</head>
+<body>
+<header>
+  <div class="top-l">
+  <div class="brand" id="brand" title="My batches"><span class="logo-ice" role="img" aria-label="ICE"></span> <span class="ver">v<span id="ver"></span></span></div>
+    <button type="button" class="top-maj" id="topMaj" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span id="topMajTxt">Update</span></button>
+  </div>
+  <div class="top-r">
+    <span class="top-pill" id="topPill" hidden>Free beta</span>
+    <nav>
+      <button data-tab="annonces" class="on">My batches</button>
+      <a href="#" class="toplink" id="dernierLot" hidden>‹ My last batch</a>
+      <b id="compteLbl"></b>
+      <span class="theme-btn" id="themeBtn" role="button" tabindex="0" title="Switch to light mode" aria-label="Switch to light mode">️</span>
+      <div class="menu-c">
+        <span class="avatar" id="avatarBtn" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" title="Settings, sales tracking, accounts">⚙</span>
+        <div class="menu-pop" id="menuPop" hidden>
+          <div class="mp-h" id="mpCompte">Your account</div>
+          <button data-tab="reglages">Settings</button>
+          <button data-tab="accueil">Home</button>
+          <button data-tab="journal">Activity</button>
+          <button data-tab="api">API</button>
+          <button data-tab="discord">Discord</button>
+          <button data-tab="stock">Automatic stock</button>
+          <button data-tab="dressing">My wardrobe</button>
+          <button data-tab="envoyer">To ship</button>
+          <button data-tab="discussions">Conversations</button>
+          <button data-tab="suivi">Sales tracking</button>
+          <button data-tab="comptes">All my accounts</button>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+<div id="travail" class="travail" hidden></div>
+
+<main>
+  <div id="pubBanner" hidden></div>
+  <section id="tab-annonces">
+    <!-- v7.0 : accueil « Mes lots » -->
+    <div id="vLots">
+      <div class="home-head">
+        <h1>Your batches</h1>
+        <div class="home-act">
+          <div class="htabs" id="htabs"><button type="button" data-h="lots" class="on">‹ Your batches</button><button type="button" data-h="recap">My recap</button><button type="button" data-h="guide">Guide</button><button type="button" data-h="templates">My templates</button><button type="button" data-h="appris">What you have taught ICE</button></div>
+          <button type="button" class="btn" id="btnTelAccueil" title="Your phone's photos arrive in ICE (QR code to scan just once)">Phone</button>
+          <button class="btn primary" id="btnNouveauLot">＋ New batch</button>
+        </div>
+      </div>
+      <div id="hLots">
+        <div class="rc-bandeau" id="cardRecap" hidden></div>
+        <div class="homecards"><div class="hcard" id="cardCompte"></div><div class="hcard" id="cardApprendre"></div></div>
+        <div id="lotsAFinirBox"><h3 class="hsec">To finish <span id="nbAFinir"></span></h3><div class="lotlist" id="lotsAFinir"></div></div>
+        <div class="cp" data-copie="lots" hidden></div>
+        <div id="lotsFinisBox"><h3 class="hsec">Finished <span id="nbFinis"></span></h3><div class="lotlist" id="lotsFinis"></div></div>
+      </div>
+      <div id="hRecap" hidden></div>
+      <div id="hGuide" hidden></div>
+      <div id="hTemplates" hidden></div>
+      <div id="hAppris" hidden></div>
+    </div>
+
+    <!-- v7.0 : un lot -->
+    <div id="vLot" hidden>
+      <div class="lothead">
+        <a href="#" id="lotRetour" class="retour">‹ My batches</a>
+        <input id="lotNomInp" class="lotnom" maxlength="60" title="Rename the batch">
+        <span class="muted" id="lotDate"></span>
+        <span class="lotactions"><button type="button" class="btn ghost" id="btnDisle" title="Tell ICE: change several listings at once">Tell ICE</button><button type="button" class="btn" id="btnTrancher">Decide</button><button type="button" class="btn primary" id="btnPreparer">Prepare publishing →</button></span>
+      </div>
+      <div class="pipeline" id="pipeline"></div>
+      <div id="uploadBar" hidden></div>
+      <div id="lotSuggest"></div>
+      <div id="lotVide" hidden>
+        <h1>New batch</h1>
+        <label class="bigdrop" id="bigDrop">
+          <b>Drop your photos here</b>
+          <span class="muted">In any order is fine. ICE sorts them by garment.</span>
+          <span class="tuiles"><span class="tuile prim"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.8"/><path d="M2.5 19.5h19"/></svg>My computer</span><a href="#" id="bigDropTel" class="tuile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 18h2"/></svg>My phone</a></span>
+          <a href="#" id="bigDropFiles" class="petit">Choose photos one by one</a>
+          <input type="file" id="bigDropDir" webkitdirectory multiple hidden>
+        </label>
+      </div>
+    <div class="toolbar">
+      <label class="btn">Import a folder<input type="file" id="pickDir" webkitdirectory multiple hidden></label>
+      <button type="button" class="btn" id="btnTel" title="Your phone's photos arrive in this batch (QR code to scan just once)">From the phone</button>
+      <div class="plus">
+        <button type="button" class="btn ghost" id="btnPlus" aria-haspopup="true" aria-expanded="false">⋯ More</button>
+        <div class="plus-pop" id="plusPop" hidden>
+          <label class="btn ghost">Import photos<input type="file" id="pickFiles" accept="image/*,.heic,.heif" multiple hidden></label>
+          <button class="btn ghost" id="btnGroup">Group the photos (AI)</button>
+          <button class="btn ghost" id="btnAnalyseAll">Write all the listings (AI)</button>
+          <button class="btn ghost" id="btnGemAuto" title="Automatically creates a worn photo for the 1st (front) and 2nd photo (back) of each item">Worn photos (front + back)</button>
+          <button type="button" class="btn ghost" id="btnVueCartes">Card view (old)</button>
+        </div>
+      </div>
+      <select id="filter">
+        <option value="actifs">Drafts + ready</option>
+        <option value="brouillon">Drafts</option>
+        <option value="prete">Ready to publish</option>
+        <option value="publiee">Published</option>
+        <option value="vendue">Sold</option>
+        <option value="tous">All</option>
+      </select>
+      <span id="today" class="muted"></span>
+    </div>
+    <div class="queuebar">
+      <button class="btn primary" id="btnAuto">Publish the ready listings automatically</button>
+      <span class="chips one" id="publierEn" style="display:inline-flex" title="Where listings published by ICE arrive"><button type="button" data-v="ligne">Directly online</button><button type="button" data-v="brouillon">As a draft on Vinted</button></span>
+      <button class="btn" id="btnDorment" hidden>Prepare the stale listings</button>
+      <button class="btn" id="btnStop" hidden>Stop</button>
+      <span id="queueMsg"></span>
+    </div>
+      <div id="status" class="status" hidden></div>
+    <div class="lotpanels">
+    <details id="lotQ" class="panel">
+      <summary><b>Your batch</b> <span class="muted" id="lotQResume">answer before “Write”: the AI uses it for the whole batch</span></summary>
+      <div class="lotgrid">
+        <section class="bloc" id="blocGenres">
+          <h2>Who is it for? <span class="arep">To answer</span></h2>
+          <div class="chips tuiles4" data-q="genres"><button type="button" data-v="femme">Women</button><button type="button" data-v="homme">Men</button><button type="button" data-v="enfant">Kids</button><button type="button" data-v="autre">Not clothing</button></div>
+          <div id="lotEnfant" hidden><p>Mostly…</p><div class="chips one" data-q="enfant"><button type="button" data-v="fille">Girls</button><button type="button" data-v="garçon">Boys</button><button type="button" data-v="fille et garçon">A bit of both</button></div></div>
+          <div id="lotEnfantPart" hidden><p>How much is for kids?</p><div class="chips one" data-q="enfantPart"><button type="button" data-v="quelques-uns">A little</button><button type="button" data-v="la moitié">Half</button><button type="button" data-v="la plupart">Almost everything</button><button type="button" data-v="tous">All</button></div></div>
+        </section>
+        <section class="bloc" id="blocPhotos" hidden>
+          <h2>What should ICE do with your photos?</h2>
+          <div class="chips one" data-q="portees"><button type="button" data-v="oui">Worn photos</button><button type="button" data-v="ameliorer">Improved photos</button><button type="button" data-v="non">Keep my photos</button></div>
+          <p class="muted">Worn: a person wears the item. Improved: nicer background, better light. No answer means nothing changes. You can always put your photos back.</p>
+        </section>
+        <section class="bloc">
+          <h2>Your choices</h2>
+          <div class="lg"><span>Price <small id="lotPrixTxt">usual price</small></span><span class="prix"><small>Sell fast</small><input type="range" id="lotPrix" min="-30" max="50" step="5" value="0" aria-label="Price compared to the market"><small>Earn more</small></span></div>
+          <div class="lg"><span>Only items of the same type</span><span class="chips one" data-q="uneCategorie"><button type="button" data-v="1">Yes</button><button type="button" data-v="">No</button></span></div>
+          <div class="lg"><span>Note the measurements <small>if a tape measure is in the photo</small></span><span class="chips one" data-q="mesures"><button type="button" data-v="1">Yes</button><button type="button" data-v="">No</button></span></div>
+          <div class="lg"><span>Guess the size <small>with the tape measure, without a label</small></span><span class="chips one" data-q="metre"><button type="button" data-v="1">Yes</button><button type="button" data-v="">No</button></span></div>
+          <div class="lg"><span>Straighten the photos</span><span class="chips one" data-q="redresser"><button type="button" data-v="1">Yes</button><button type="button" data-v="">No</button></span></div>
+          <label class="lg"><span>Word to put in every title</span><input id="lotMots" class="rg-txt" maxlength="40" placeholder="E.g. vintage"></label>
+          <div class="lg"><span>SKU <small>your reference</small></span><span class="chips one" data-q="sku"><button type="button" data-v="photo">Read from the photo</button><button type="button" data-v="1">Numbered</button><button type="button" data-v="">No</button></span></div>
+          <div id="lotEtq" class="lg" hidden><span>No labels?</span><button type="button" class="btn">Print labels</button></div>
+          <div id="lotSkuBox" class="lg" hidden><span>Prefix <input id="lotSkuPrefixe" maxlength="6" placeholder="A"></span><span>Next number <input id="lotSkuNext" type="number" min="1"></span><small id="lotSkuEx"></small></div>
+        </section>
+        <section class="bloc" id="blocPaye">
+          <h2>What you paid <small>optional, to see your gain</small></h2>
+          <div id="payeLot"></div>
+        </section>
+        <section class="bloc" id="prepModele">
+          <h2>What it will look like <small></small><button type="button" class="vf-lien">Edit the template</button></h2>
+          <div class="pm"></div>
+        </section>
+        <section class="bloc">
+          <h2>Instructions for ICE</h2>
+          <div class="cons"><textarea id="lotPrompt" rows="3" placeholder="E.g. everything has been washed, say so in every listing." aria-label="Instructions for ICE"></textarea><button type="button" class="micro" id="lotMicro" title="Dictate (you speak, ICE writes)">🎤</button></div>
+          <div class="chips one" id="lotPromptPortee"><button type="button" data-v="lot">This batch</button><button type="button" data-v="tous">All my batches</button></div>
+        </section>
+      </div>
+</details>
+      <details id="lotInfos" class="panel"><summary><b>Batch info</b> <span class="muted" id="lotInfosResume"></span></summary>
+        <div class="infosgrid">
+          <label>Total cost of the batch, shipping included (€) <input id="liCout" type="number" step="0.01" min="0"></label>
+          <label>Number of items bought <input id="liNb" type="number" min="0"></label>
+          <label>Sales goal (€) <input id="liObj" type="number" min="0"></label>
+        </div>
+        <p class="muted">Used for the cost per item (the minimum price never goes below it) and for tracking the batch's sales.</p>
+      </details>
+    </div>
+      <div class="lottabs" id="lotTabs"><button type="button" data-v="tableau">Listings</button><button type="button" data-v="groupes">Photo groups</button><button type="button" data-v="cartes">Cards</button><span class="lottabs-right" id="lotTabsRight"></span></div>
+    <div class="viewbar">
+      <div class="chips one" id="vue"><button type="button" data-v="cartes">Cards</button><button type="button" data-v="tableau">Table</button></div>
+      <span id="trancherBadge"></span>
+    </div>
+    <div id="disle" class="panel">
+      <b>Change several listings at once</b>
+      <div class="chips" id="disleGroupes"></div>
+      <div style="display:flex;gap:8px;margin-top:6px"><input id="disleTxt" placeholder="E.g. raise the price of all Levi's by 20%" style="flex:1"><button type="button" class="btn primary" id="disleGo">Tell ICE</button></div>
+      <div class="muted" style="font-size:12px;margin-top:4px">Write it in one sentence. ICE shows you the result before touching anything.</div>
+      <div id="disleRes"></div>
+      <div id="disleRegles" class="muted" style="font-size:12px"></div>
+    </div>
+
+      <div id="tableau" hidden></div>
+      <div id="groupes" hidden></div>
+    <div id="pool" class="pool" hidden>
+      <h3 style="display:flex;align-items:center;gap:8px">Photos to sort <small class="muted">(drag a photo onto an item, or onto “New item”)</small><button id="poolVider" class="ghost" style="margin-left:auto" title="Delete all the photos to sort (items are not affected)">Delete all</button></h3>
+      <div class="thumbs" id="poolThumbs"></div>
+    </div>
+      <div class="dropnew" id="dropNew">New item (drag photos here)</div>
+      <div id="items"></div>
+    </div>
+  </section>
+
+  <section id="tab-accueil" hidden>
+    <div class="ac-h"><h1>Home</h1><span class="chips one" id="acVues" role="group" aria-label="View"><button type="button" data-vue="jour" class="on">Today</button><button type="button" data-vue="finances">Finances</button></span></div>
+    <div id="acCorps"></div>
+  </section>
+  <section id="tab-discord" hidden><h1>Discord</h1><div id="discordCorps"></div></section>
+  <section id="tab-stock" hidden><h1>Automatic stock</h1><div id="stockCorps"></div></section>
+  <section id="tab-api" hidden><h1>API</h1><div id="apiCorps"></div></section>
+  <section id="tab-journal" hidden>
+    <div class="ac-h"><h1>Activity</h1><span class="chips one" id="joVues" role="group" aria-label="View"><button type="button" data-vue="venir" class="on">Coming up</button><button type="button" data-vue="passe">Past</button></span></div>
+    <div id="joCorps"></div>
+  </section>
+  <section id="tab-dressing" hidden>
+    <div class="ac-h"><h1>My wardrobe</h1><button type="button" class="btn" data-b="relire" hidden>Refresh</button></div>
+    <p id="drEtat" class="dr-etat" role="status" hidden></p><div class="cp" data-copie="dressing" hidden></div><div id="drCorps"></div><div id="drBarre" class="dr-barre" hidden></div>
+  </section>
+  <section id="tab-envoyer" hidden>
+    <div class="ac-h"><h1>To ship</h1><button type="button" class="btn" data-b="relire" hidden>Refresh</button></div>
+    <div id="enCorps"></div>
+  </section>
+  <section id="tab-discussions" hidden>
+    <div class="ac-h"><h1>Conversations</h1><span class="chips one" id="diFiltre" role="group" aria-label="Conversations shown"><button type="button" data-f="toutes" class="on">All</button><button type="button" data-f="repondre">To answer</button><button type="button" data-f="offres">Offers</button></span><button type="button" class="btn" id="diLire">Refresh</button></div>
+    <div class="ac-c di"><div id="diListe"></div><div id="diConv"></div></div>
+  </section>
+  <section id="tab-suivi" hidden>
+    <div class="page-h"><h1>Sales</h1><button type="button" class="btn" id="btnVente">Add a sale</button><p class="muted">What this account brings in: listings online, sales, revenue.</p></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="bar"><div id="bar"></div></div>
+    
+    <div id="ventes"></div>
+    <details class="exports vt-tout"><summary>Edit everything in a table</summary><table id="table"><thead><tr><th></th><th>Item</th><th>Status</th><th>Listed price</th><th>Minimum</th><th>Sold</th><th>Sale date</th><th>Sold for</th></tr></thead><tbody></tbody></table></details>
+  <details class="exports"><summary>For the CRM</summary><div class="toolbar"><button class="btn" id="btnCrm">Copy for the CRM</button><button class="btn" id="btnCsv">Export as CSV</button><button class="btn" id="btnRapport">Account report (for the CRM)</button><span class="muted" id="crmMsg"></span></div>
+    <p class="muted">Le CRM « Revente Vinted » reste la référence pour l'argent (achats, ventes, dépenses, URSSAF). « Copier pour le CRM » copie les annonces publiées et vendues : dans le CRM, onglet Articles → « Importer depuis ICE » → colle (Cmd+V).</p></details>
+  </section>
+
+  <section id="tab-comptes" hidden>
+    <div class="page-h"><h1>All my accounts</h1><p class="muted">Your Vinted accounts together (one Chrome profile per account).</p></div>
+    <div class="toolbar"><button class="btn primary" id="btnDossier">Choose the ICE-rapports folder</button><button class="btn" id="btnAutoriser" hidden>Allow reading the folder</button><button class="btn" id="btnRafraichir">Refresh</button><span class="muted" id="cptMsg"></span></div>
+    <p class="muted">All your Vinted accounts in one place. Each Chrome profile with ICE installed writes its report every hour in Downloads/ICE-rapports. Choose this folder just once: ICE reads it again on its own (if Chrome asks for access again, click “Allow”). No password is needed.</p>
+    <div class="kpis" id="cptTot"></div>
+    <div id="cptList"></div>
+  </section>
+  <section id="tab-reglages" hidden>
+    <div class="page-h rg-top"><div><h1>Settings</h1><p class="muted">Pick a section on the left. Everything is saved automatically.</p></div><span id="saved" class="rg-saved" role="status" aria-live="polite"></span></div>
+    <div class="rg">
+    <nav class="rg-nav" id="rgNav" role="tablist" aria-orientation="vertical" aria-label="Settings sections"></nav>
+    <form id="settings" class="rg-corps" novalidate>
+
+      <div class="rg-sec" id="rgIA" data-groupe="Annonces" data-ic="ia" data-titre="Artificial intelligence" data-desc="It sorts your photos and writes your listings.">
+        <div class="rg-carte" id="iaInclus" hidden>
+          <div class="rg-r"><span class="rg-t"><b id="iaEtat"></b><small id="iaQuota"></small></span><button type="button" class="btn" id="btnIaVerif">Check</button></div>
+          <label class="rg-r" hidden><span class="rg-t"><b>Use my own Gemini key</b><small>Advanced: instead of the AI included in ICE. No limit, paid directly to Google.</small></span><input type="checkbox" class="sw" name="iaCle"></label>
+        </div>
+        <div id="iaClePerso">
+          <div class="rg-carte">
+            <label class="rg-r col" data-prov="gemini"><span class="rg-t"><b>Gemini API key</b><small>Free: aistudio.google.com → “Get API key” → “Create API key”. The free offer has a limit per minute and per day: ICE waits on its own when it is reached.</small></span><input name="geminiKey" type="password" placeholder="AIza..." autocomplete="off"></label>
+            <label class="rg-r col" data-prov="claude"><span class="rg-t"><b>Claude API key</b><small>console.anthropic.com → API keys. A few cents per listing.</small></span><input name="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off"></label>
+            <div class="rg-r"><span class="rg-t"><small id="testRes">Checks that the key works.</small></span><button type="button" class="btn" id="btnTest">Test the key</button></div>
+          </div>
+          <details class="rg-plus"><summary>Choose the AI and the model</summary>
+            <div class="rg-carte">
+              <label class="rg-r"><span class="rg-t"><b>Supplier</b></span><select name="provider" class="rg-sel"><option value="gemini">Google Gemini (free)</option><option value="claude">Claude (paid, better quality)</option></select></label>
+              <label class="rg-r" data-prov="gemini"><span class="rg-t"><b>Gemini model</b></span><select name="geminiModel" class="rg-sel"><option value="gemini-flash-latest">Gemini Flash (latest version)</option></select></label>
+              <div class="rg-r" data-prov="gemini"><span class="rg-t"><small>The list of models your key can use.</small></span><button type="button" class="btn" id="btnModels">Load the available models</button></div>
+              <label class="rg-r" data-prov="claude"><span class="rg-t"><b>Claude model</b></span><select name="model" class="rg-sel"><option value="claude-opus-5-5">Claude Opus 5.5 (best quality)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (cheaper)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (very economical)</option></select></label>
+              <label class="rg-r" data-prov="claude"><span class="rg-t"><b>Thinking</b></span><select name="effort" class="rg-sel"><option value="low">Fast</option><option value="medium">Normal</option><option value="high">Deep</option></select></label>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="rg-sec" id="rgLit" data-groupe="Annonces" data-ic="photos" data-titre="Photos and labels" data-desc="What ICE reads from them to fill in the listing.">
+        <h3 class="rg-st">Your photos</h3>
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Arrange in my order</b><small>For every new listing.</small></span><input type="checkbox" class="sw" name="rangerPhotos"></label>
+          <ol id="ordrePhotos" hidden></ol>
+          <label class="rg-r"><span class="rg-t"><b>Add a photo of the measurements</b><small>A copy of the front, with your measurements written underneath.</small></span><input type="checkbox" class="sw" name="photoMesures"></label>
+          <label class="rg-r"><span class="rg-t"><b>Publish the SKU photo too</b><small>Otherwise it stays in ICE, for you only.</small></span><input type="checkbox" class="sw" name="montrerSku"></label>
+        </div>
+        <h3 class="rg-st">The size</h3>
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Sell age 14 and over as adult</b><small>Age 16 becomes S. The size on the label stays written in the listing.</small></span><input type="checkbox" class="sw" name="enfantAdulte"></label>
+        </div>
+        <h3 class="rg-st">Condition according to flaws</h3>
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>No flaw</b><small>Nothing to report in the photos.</small></span><select name="etatAucun" class="rg-sel"><option value="">ICE decides</option><option value="Très bon état">Très bon état</option><option value="Bon état">Bon état</option></select></label>
+          <label class="rg-r"><span class="rg-t"><b>Small flaw</b><small>Light pilling, tiny stain, pulled thread.</small></span><select name="etatPetit" class="rg-sel"><option value="">ICE decides</option><option value="Très bon état">Très bon état</option><option value="Bon état">Bon état</option><option value="Satisfaisant">Satisfaisant</option></select></label>
+          <label class="rg-r"><span class="rg-t"><b>Visible flaw</b><small>Hole, visible stain, clear wear.</small></span><select name="etatMarque" class="rg-sel"><option value="">ICE decides</option><option value="Bon état">Bon état</option><option value="Satisfaisant">Satisfaisant</option></select></label>
+        </div>
+        <h3 class="rg-st">Your words for the condition</h3>
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Neuf avec étiquette</b></span><input name="mot0" class="rg-txt" maxlength="60" placeholder="Neuf avec étiquette"></label>
+          <label class="rg-r"><span class="rg-t"><b>Neuf sans étiquette</b></span><input name="mot1" class="rg-txt" maxlength="60" placeholder="Neuf sans étiquette"></label>
+          <label class="rg-r"><span class="rg-t"><b>Très bon état</b></span><input name="mot2" class="rg-txt" maxlength="60" placeholder="Très bon état"></label>
+          <label class="rg-r"><span class="rg-t"><b>Bon état</b></span><input name="mot3" class="rg-txt" maxlength="60" placeholder="Bon état"></label>
+          <label class="rg-r"><span class="rg-t"><b>Satisfaisant</b></span><input name="mot4" class="rg-txt" maxlength="60" placeholder="Satisfaisant"></label>
+        </div>
+        <p class="muted rg-note">Written in the description. The condition chosen on Vinted doesn't change.</p>
+        <h3 class="rg-st">Colour</h3>
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Add the neighbouring shade</b><small>Blue and Navy, Black and Grey: the item shows up in both Vinted filters.</small></span><input type="checkbox" class="sw" name="nuance"></label>
+        </div>
+      </div>
+      <div class="rg-sec" id="rgPhotos" data-groupe="Annonces" data-ic="photos" data-titre="After import" data-desc="What ICE does on its own when you add photos.">
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Group by item, then write the listings</b><small>On its own, right after the import.</small></span><input type="checkbox" class="sw" name="autoChaine"></label>
+          <label class="rg-r"><span class="rg-t"><b>Improve the photos automatically</b><small>With “Improved photo” only. For worn photos, ICE asks you for each batch.</small></span><input type="checkbox" class="sw" name="autoGemini"></label>
+          <label class="rg-r"><span class="rg-t"><b>Type of photo</b></span><select name="autoGeminiMode" class="rg-sel"><option value="portee">Worn photo (a real person, face out of frame)</option><option value="ameliorer">Improved photo (background, ironed), replaces</option></select></label>
+          <label class="rg-r"><span class="rg-t"><b>The worn photo replaces the chosen photo</b><small>The original stays in ICE. Off: it is added next to it.</small></span><input type="checkbox" class="sw" name="porteeRemplace"></label>
+          <label class="rg-r ia-site"><span class="rg-t"><b>Gemini pictures per day, at most</b></span><input name="geminiMaxJour" type="number" min="1" max="100" class="rg-num"></label>
+          <label class="rg-r ia-srv" hidden><span class="rg-t"><b>Quality of AI photos</b></span><select name="imageQualite" class="rg-sel"><option value="standard">Standard (about 3 cents per photo)</option><option value="haute">Best (more powerful model, about 6 cents per photo)</option></select></label>
+        </div>
+        <div class="muted rg-log" id="gemLog"></div>
+      </div>
+
+      <div class="rg-sec" id="rgTel" data-groupe="Annonces" data-ic="tel" data-nav="Phone" data-titre="Phone" data-desc="Send your photos from your phone, then review and publish your listings from there.">
+        <div class="rg-carte">
+          <div class="rg-r"><span class="rg-t"><b id="telRgEtat">Not connected yet</b><small>A QR code to scan just once, no app to install, no cable or AirDrop.</small></span><button type="button" class="btn primary" id="btnTelRg">Connect my phone</button></div>
+        </div>
+        <p class="muted rg-note">Photos and listings are encrypted between your phone and ICE: ICE's server can't read them. Photos are erased from it as soon as they have arrived (after 7 days at the latest). Computer off: the photos wait, and listings published from the phone go out the next time Chrome opens.</p>
+        <p class="muted rg-note">This link can also be used to publish: don't share it. Lost your phone? “See the QR code again” › Other options › “Change the link”.</p>
+      </div>
+
+      <div class="rg-sec" id="rgPub" data-groupe="Annonces" data-ic="pub" data-titre="Publishing" data-desc="How fast your listings are sent to Vinted.">
+        <div class="rg-carte">
+          <div class="rg-r"><span class="rg-t"><b>Delay between two publications</b><small>Never the same delay twice.</small></span><span class="rg-c">from <input name="delaiMin" type="number" min="1" class="rg-num" aria-label="Minimum delay (minutes)"> to <input name="delaiMax" type="number" min="1" class="rg-num" aria-label="Maximum delay (minutes)"> min</span></div>
+          <label class="rg-r"><span class="rg-t"><b>At most per day</b></span><input name="maxParJour" type="number" min="1" class="rg-num"></label>
+          <label class="rg-r"><span class="rg-t"><b>Test mode</b><small>ICE fills in the listing without publishing it. Handy for a first try.</small></span><input type="checkbox" class="sw" name="modeTest"></label>
+        </div>
+        <p class="muted rg-note">At the slightest doubt, ICE stops and tells you. Keep Chrome open.</p>
+      </div>
+
+      <div class="rg-sec" id="rgRepost" data-groupe="Annonces" data-ic="republier" data-titre="Relisting" data-desc="Listings that don't sell go back to the top.">
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Relist automatically</b><small>ICE publishes a copy, then deletes the old listing.</small></span><input type="checkbox" class="sw" name="repostAuto"></label>
+          <label class="rg-r"><span class="rg-t"><b>At most per day</b></span><input name="repostMaxJour" type="number" min="1" max="10" class="rg-num"></label>
+          <label class="rg-r"><span class="rg-t"><b>Listing without a sale for</b></span><span class="rg-c"><input name="repostJours" type="number" min="3" class="rg-num"> days</span></label>
+          <label class="rg-r"><span class="rg-t"><b>Lower the price by</b><small>Never below your minimum price.</small></span><span class="rg-c"><input name="repostBaisse" type="number" min="0" max="30" class="rg-num"> %</span></label>
+          <label class="rg-r"><span class="rg-t"><b>Rewrite the text</b><small>Same information, other words.</small></span><input type="checkbox" class="sw" name="repostIA"></label>
+          <label class="rg-r"><span class="rg-t"><b>Iron out the photos</b><small>Front and back only. Flaws stay visible.</small></span><input type="checkbox" class="sw" name="repostDefroisse"></label>
+        </div>
+        <h3 class="rg-st">Lower the price without relisting</h3>
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Lower it little by little</b><small>Vinted notifies the people who favourited the item.</small></span><input type="checkbox" class="sw" name="baisseAuto"></label>
+          <div data-si="baisseAuto">
+            <div class="rg-r"><span class="rg-t"><b>Each time</b><small>Never below the minimum price.</small></span><span class="rg-c"><input name="baisseValeur" type="number" min="0.5" max="50" step="0.5" class="rg-num" aria-label="Drop"><select name="baisseMode" class="rg-sel" aria-label="Unit of the drop"><option value="pct">%</option><option value="eur">€</option></select></span></div>
+            <label class="rg-r"><span class="rg-t"><b>Every</b></span><span class="rg-c"><input name="baisseJours" type="number" min="1" max="90" class="rg-num"> days</span></label>
+            <label class="rg-r"><span class="rg-t"><b>At most, in total</b><small>Compared to the first price.</small></span><span class="rg-c"><input name="baisseMaxTotal" type="number" min="1" max="50" class="rg-num"> %</span></label>
+            <label class="rg-r" data-si="repostAuto"><span class="rg-t"><b>Relist if the drop isn't enough</b><small>At the same price. 0 = no.</small></span><span class="rg-c">after <input name="repostApresBaisse" type="number" min="0" max="90" class="rg-num"> days</span></label>
+          </div>
+        </div>
+        <div class="muted rg-log" id="repostLog"></div>
+      </div>
+
+      <div class="rg-sec" id="rgStyle" data-groupe="Annonces" data-ic="style" data-titre="Writing" data-desc="The tone and style of your listings.">
+        <div class="rg-carte">
+          <label class="rg-r col"><span class="rg-t"><b>House style</b><small>What the AI must respect when writing your listings.</small></span><textarea name="style" rows="8"></textarea></label>
+          <label class="rg-r col"><span class="rg-t"><b>Examples of my listings</b><small>Tip: on one of your Vinted listings, click “ICE : apprendre ce style” to add it here.</small></span><textarea name="exemples" rows="6"></textarea></label>
+        </div>
+      </div>
+
+      <div class="rg-sec" id="rgPourToi" data-groupe="Messages" data-ic="msg" data-titre="Your turn to reply" data-desc="ICE didn't reply, it leaves these to you.">
+        <div class="rg-carte" id="pourToi"></div>
+        <p class="rg-tout" hidden><button type="button" class="btn" id="pourToiTout">Mark all as handled</button></p>
+      </div>
+
+      <div class="rg-sec" id="rgNego" data-groupe="Messages" data-ic="republier" data-titre="Negotiation" data-desc="ICE negotiates the price, never below your minimum.">
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Negotiate for me</b><small>ICE proposes a price, then your last price.</small></span><input type="checkbox" class="sw" name="negoAuto"></label>
+          <div class="rg-r envoi-off" hidden><span class="rg-t"><small>Automatic sending is off: nothing will go out.</small></span><button type="button" class="btn" data-allumer>Turn it on</button></div>
+        </div>
+        <div id="negoSuite">
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Counter-offers before your last price</b></span><select name="negoRythme" class="rg-sel"><option value="3">Two</option><option value="2">One</option><option value="1">None</option></select></label>
+          <label class="rg-r"><span class="rg-t"><b>Automatically accept an offer above the minimum</b><small>Otherwise ICE tells you and you accept it on Vinted.</small></span><input type="checkbox" class="sw" name="autoAccepter"></label>
+          <label class="rg-r"><span class="rg-t"><b>Margin below the minimum</b><small>0 = the minimum, to the euro.</small></span><span class="rg-c"><input name="negoSouplesse" type="number" min="0" max="5" step="0.5" class="rg-num"> €</span></label>
+        </div>
+        <h3 class="rg-st">Maximum discount, depending on the listed price</h3>
+        <div class="rg-carte" id="negoBaisses"></div>
+        <p class="muted rg-note">Used when the listing has neither a minimum per type of item (“Favourites”) nor a minimum price.</p>
+        <details class="rg-plus"><summary>The texts</summary>
+          <div class="rg-carte">
+            <label class="rg-r col"><span class="rg-t"><b>Counter-offer</b><small>{prix} = your price, {pseudo} = the buyer.</small></span><textarea name="negoTexteContre" rows="2"></textarea></label>
+            <label class="rg-r col"><span class="rg-t"><b>Last price</b></span><textarea name="negoTexteDernier" rows="2"></textarea></label>
+            <label class="rg-r col"><span class="rg-t"><b>Refusal</b><small>Only once per conversation.</small></span><textarea name="negoTexteRefus" rows="2"></textarea></label>
+            <label class="rg-r col"><span class="rg-t"><b>Bundle: counter-offer</b></span><textarea name="negoTexteContreLot" rows="2"></textarea></label>
+            <label class="rg-r col"><span class="rg-t"><b>Bundle: last price</b></span><textarea name="negoTexteDernierLot" rows="2"></textarea></label>
+            <label class="rg-r col"><span class="rg-t"><b>Bundle: refusal</b></span><textarea name="negoTexteRefusLot" rows="2"></textarea></label>
+          </div>
+        </details>
+        </div>
+        <h3 class="rg-st">No answer to your offer</h3>
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Follow up once</b></span><input type="checkbox" class="sw" name="relanceAuto"></label>
+          <div data-si="relanceAuto">
+            <label class="rg-r"><span class="rg-t"><b>After</b></span><span class="rg-c"><input name="relanceHeures" type="number" min="1" max="168" class="rg-num"> h</span></label>
+            <label class="rg-r col"><span class="rg-t"><b>Message</b></span><textarea name="relanceTexte" rows="2"></textarea></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="rg-sec" id="rgFav" data-groupe="Messages" data-ic="fav" data-nav="Favourites" data-titre="Message to likers" data-desc="A short note and a real offer to anyone who likes your item.">
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Write to people who favourite</b><small>Only for new favourites.</small></span><input type="checkbox" class="sw" name="favActif"></label>
+          <label class="rg-r"><span class="rg-t"><b>Offer by type of item</b><small>A few euros less, with a minimum per type of item.</small></span><input type="checkbox" class="sw" name="favBareme"></label>
+          <div class="rg-bareme">
+            <div class="rg-r"><span class="rg-t"><b>Offer</b><small>On the listed price.</small></span><span class="rg-c"><input name="barBaisse" type="number" min="0" max="100" step="0.5" class="rg-num" aria-label="Euros less"> € less</span></div>
+            <div class="rg-r"><span class="rg-t"><b>Online for a long time</b><small>Or already relisted by ICE.</small></span><span class="rg-c"><input name="barBaisseLong" type="number" min="0" max="100" step="0.5" class="rg-num" aria-label="Extra euros less"> € more off, from <input name="barJours" type="number" min="1" max="365" class="rg-num" aria-label="Number of days"> days</span></div>
+            <div class="rg-r"><span class="rg-t"><b>Corduroy trousers</b><small>Never below this price (0 = no minimum).</small></span><span class="rg-c"><input name="barVelours" type="number" min="0" step="0.5" class="rg-num" aria-label="Corduroy minimum"> € · if online for long <input name="barVeloursLong" type="number" min="0" step="0.5" class="rg-num" aria-label="Corduroy minimum if online for long"> €</span></div>
+            <div class="rg-r"><span class="rg-t"><b>Jeans</b><small>Never below this price (0 = no minimum).</small></span><span class="rg-c"><input name="barJean" type="number" min="0" step="0.5" class="rg-num" aria-label="Jeans minimum"> € · if online for long <input name="barJeanLong" type="number" min="0" step="0.5" class="rg-num" aria-label="Jeans minimum if online for long"> €</span></div>
+            <label class="rg-r col"><span class="rg-t"><b>Other minimums</b><small>One per line: a word from the title, the minimum, then the minimum if the item has been there for long. Example: “doudoune : 25 / 20”.</small></span><textarea name="barAutres" rows="2" placeholder="doudoune : 25 / 20"></textarea></label>
+            <div class="rg-r"><span class="rg-t"><b>Examples with these settings</b><small id="barExemple"></small></span></div>
+          </div>
+          <div class="rg-r rg-remise"><span class="rg-t"><b>Discount offered</b><small>In % or in euros.</small></span><span class="rg-c"><input name="favRemise" type="number" min="0.5" max="100" step="0.5" class="rg-num" aria-label="Discount"><select name="favUnite" class="rg-sel" aria-label="Unit of the discount"><option value="pct">%</option><option value="eur">€</option></select></span></div>
+          <label class="rg-r rg-remise"><span class="rg-t"><b>Rounding of the discounted price</b></span><select name="favArrondi" class="rg-sel"><option value="euro">To the euro</option><option value="fin">As close as possible (10 c under 15 €, 50 c up to 25 €)</option></select></label>
+          <label class="rg-r"><span class="rg-t"><b>Also send a real Vinted offer</b><small>The buyer accepts it in one click. Never below your minimums.</small></span><input type="checkbox" class="sw" name="favOffre"></label>
+          <label class="rg-r col"><span class="rg-t"><b>Message</b><small>{pseudo} = the buyer's Vinted username, {prix} = listed price, {remise} = offer price.</small></span><textarea name="favMessage" rows="4"></textarea></label>
+        </div>
+        <h3 class="rg-st">Several favourites from the same buyer</h3>
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>A single “bundle” message</b><small>Instead of one message per item.</small></span><input type="checkbox" class="sw" name="favLot"></label>
+          <label class="rg-r"><span class="rg-t"><b>Favourites grouped if they arrive within</b></span><span class="rg-c"><input name="favLotAttente" type="number" min="0" max="30" class="rg-num"> min</span></label>
+          <label class="rg-r rg-remise"><span class="rg-t"><b>Discount on the whole</b></span><span class="rg-c"><input name="favRemiseLot" type="number" min="1" max="50" class="rg-num"> %</span></label>
+          <label class="rg-r col"><span class="rg-t"><b>“Bundle” message</b><small>{n} = number of items, {prixLot} = listed total, {remiseLot} = bundle price (with the scale: the sum of the offers, item by item). The Vinted offer goes out on the conversation's item; for the bundle, the buyer makes a bundle from your profile.</small></span><textarea name="favMessageLot" rows="4"></textarea></label>
+        </div>
+      </div>
+
+      <div class="rg-sec" id="rgAuto" data-groupe="Messages" data-ic="auto" data-titre="Hours and limits" data-desc="When ICE writes, and how many times a day.">
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Send without asking me</b><small>Off: ICE writes the message, you click “Send”.</small></span><input type="checkbox" class="sw" name="envoiAuto"></label>
+          <label class="rg-r"><span class="rg-t"><b>Message and discount for favourites</b></span><input type="checkbox" class="sw" name="autoFavoris"></label>
+          <div class="rg-r"><span class="rg-t"><b>Sending hours</b></span><span class="rg-c">from <input name="autoDebut" type="number" min="0" max="23" class="rg-num" aria-label="Start (hour)"> h to <input name="autoFin" type="number" min="1" max="24" class="rg-num" aria-label="End (hour)"> h</span></div>
+          <div class="rg-r"><span class="rg-t"><b>Delay between two messages</b><small>Never the same delay twice.</small></span><span class="rg-c">from <input name="msgDelaiMin" type="number" min="1" class="rg-num" aria-label="Minimum delay (minutes)"> to <input name="msgDelaiMax" type="number" min="1" class="rg-num" aria-label="Maximum delay (minutes)"> min</span></div>
+          <label class="rg-r"><span class="rg-t"><b>At most per day</b></span><input name="msgMaxJour" type="number" min="1" class="rg-num"></label>
+          <label class="rg-r"><span class="rg-t"><b>Keep the computer awake when it is plugged in</b><small>So that ICE can work at night. The screen can turn off. <span id="eveilEtat"></span></small></span><input type="checkbox" class="sw" name="garderEveille"></label>
+        </div>
+        <p class="muted rg-note">Keep Chrome open and a reasonable pace: Vinted may limit accounts that are too automated.</p>
+        <h3 class="rg-st">Notify me</h3>
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>When an item is sold</b></span><input type="checkbox" class="sw" name="notifVentes"></label>
+          <label class="rg-r"><span class="rg-t"><b>When an offer is accepted</b></span><input type="checkbox" class="sw" name="notifOffres"></label>
+          <label class="rg-r"><span class="rg-t"><b>When it's your turn to answer</b></span><input type="checkbox" class="sw" name="notifPourToi"></label>
+        </div>
+        <details class="rg-plus" id="rgDiag"><summary>Not being sent? Diagnosis and message log</summary>
+          <div class="rg-carte">
+            <div class="rg-r"><span class="rg-t"><b>Diagnosis</b><small id="diagMsg">If nothing goes out: ICE checks everything and prepares a text to copy.</small></span><button type="button" class="btn" id="btnDiag">Run the diagnosis</button></div>
+            <pre id="diagOut" class="rg-pre" hidden></pre>
+            <div class="rg-r"><span class="rg-t"><b>Activity</b><small id="msgStat"></small></span><button type="button" class="btn" id="btnMsgNow">Send the next one now</button></div>
+            <ol id="msgLog" class="muted rg-log"></ol>
+          </div>
+        </details>
+      </div>
+
+      <div class="rg-sec" id="rgMsgPlus" data-groupe="Messages" data-ic="msg" data-titre="Thanks, reviews, replies" data-nav="Thanks, reviews, replies" data-desc="What ICE sends after a sale, and its replies to simple questions.">
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Thank-you after the sale</b><small>Unless you have already written to them.</small></span><input type="checkbox" class="sw" name="autoPostVente"></label>
+          <label class="rg-r"><span class="rg-t"><b>Review request</b><small>Only if everything went well.</small></span><input type="checkbox" class="sw" name="autoAvis"></label>
+          <label class="rg-r"><span class="rg-t"><b>Answers to simple questions (AI)</b><small>With what is written in the listing, nothing made up. ICE leaves the rest to you.</small></span><input type="checkbox" class="sw" name="autoReponses"></label>
+          <label class="rg-r"><span class="rg-t"><b>Prepare these messages in the conversation</b><small>ICE writes, you click “Send”.</small></span><input type="checkbox" class="sw" name="postVenteActif"></label>
+        </div>
+        <div data-si="autoReponses">
+        <h3 class="rg-st">When ICE answers on its own</h3>
+        <div class="rg-carte">
+          <div class="rg-r col"><span class="rg-t"><b>Topics</b><small>The others stay in “Waiting for you”.</small></span><div class="chips" data-liste="autoReponsesSujets"><button type="button" data-v="mesures">Measurements</button><button type="button" data-v="etat">Condition and flaws</button><button type="button" data-v="disponible">Availability</button><button type="button" data-v="envoi">Shipping</button><button type="button" data-v="question">Other simple questions</button></div></div>
+          <div class="rg-r col"><span class="rg-t"><b>Days when you ship your parcels</b><small>None chosen: ICE doesn't mention it.</small></span><div class="chips" data-liste="joursEnvoi"><button type="button" data-v="1">Mon</button><button type="button" data-v="2">Tue</button><button type="button" data-v="3">Wed</button><button type="button" data-v="4">Thu</button><button type="button" data-v="5">Fri</button><button type="button" data-v="6">Sat</button><button type="button" data-v="0">Sun</button></div></div>
+          <label class="rg-r" id="rgMesures" hidden><span class="rg-t"><b>Give an estimated measurement</b><small>If it is missing from the listing, based on the size. Said with “about”.</small></span><input type="checkbox" class="sw" name="mesuresEstimees"></label>
+          <div id="rg88" hidden>
+          <label class="rg-r"><span class="rg-t"><b>Answer “last price?”</b><small>ICE gives your minimum price and makes a Vinted offer at that price.</small></span><input type="checkbox" class="sw" name="reponsesPrix"></label>
+          <label class="rg-r"><span class="rg-t"><b>A holding message when ICE doesn't know</b><small>Once a week at most. The question stays in “Waiting for you”.</small></span><input type="checkbox" class="sw" name="reponseAttente"></label>
+          <div data-si="reponseAttente"><label class="rg-r col"><span class="rg-t"><b>The holding message</b></span><textarea name="reponseAttenteTexte" rows="2"></textarea></label></div>
+          </div>
+          <label class="rg-r"><span class="rg-t"><b>The item doesn't suit them? Suggest the right one</b><small>The same kind of item, in their size or colour. Otherwise, an invitation to see your wardrobe.</small></span><input type="checkbox" class="sw" name="convientPasAuto"></label>
+          <div data-si="convientPasAuto">
+            <label class="rg-r col"><span class="rg-t"><b>When ICE finds an item</b><small>{titre} and {lien} = the listing suggested.</small></span><textarea name="convientPasTexteArticle" rows="2"></textarea></label>
+            <label class="rg-r col"><span class="rg-t"><b>When it doesn't find one</b></span><textarea name="convientPasTexteDressing" rows="2"></textarea></label>
+          </div>
+          <label class="rg-r"><span class="rg-t"><b>Send a worn photo when asked</b><small>The one from the listing, otherwise ICE creates one with AI.</small></span><input type="checkbox" class="sw" name="photoPorteeConv"></label>
+          <div data-si="photoPorteeConv">
+            <label class="rg-r col"><span class="rg-t"><b>Text with the photo</b></span><textarea name="photoPorteeConvTexte" rows="2"></textarea></label>
+          </div>
+        </div>
+        </div>
+        <div class="rg-carte">
+          <label class="rg-r col"><span class="rg-t"><b>Thank-you after the sale</b><small>{pseudo} = the buyer's Vinted username.</small></span><textarea name="msgVente" rows="3"></textarea></label>
+          <label class="rg-r col"><span class="rg-t"><b>Review request</b><small>When the order ended well.</small></span><textarea name="msgAvis" rows="3"></textarea></label>
+          <label class="rg-r col"><span class="rg-t"><b>My habits</b><small>What ICE needs to know to answer like you.</small></span><textarea name="habitudes" rows="5"></textarea></label>
+        </div>
+        <p class="muted rg-note">Your shipping labels are in “To ship”, all in a single PDF.</p>
+      </div>
+
+      <div class="rg-sec" id="rgGen" data-groupe="ICE" data-ic="compte" data-titre="General" data-desc="This account's name and how ICE looks.">
+        <div class="rg-carte">
+          <label class="rg-r"><span class="rg-t"><b>Name of this account</b><small>Shown at the top of ICE.</small></span><input name="compte" class="rg-txt" placeholder="e.g. main account"></label>
+          <label class="rg-r"><span class="rg-t"><b>Theme</b><small>Also in one click with the ☀️ / 🌙 button at the top.</small></span><select name="theme" class="rg-sel"><option value="sombre">Dark (recommended)</option><option value="clair">Light</option></select></label>
+        </div>
+        <div class="rg-carte" id="licBloc" hidden>
+          <div class="rg-r"><span class="rg-t"><b>ICE licence</b><small id="licEtat"></small></span><span class="rg-c"><button type="button" class="btn" id="licVerif">Check now</button><button type="button" class="btn" id="licRetirer">Remove the key</button></span></div>
+        </div>
+        <p class="muted rg-note">Several Vinted accounts? One Chrome profile per account, with ICE in each.</p>
+        <details class="rg-plus"><summary>Current batch (old setting)</summary>
+          <p class="muted rg-note">Each batch now has its info on its own page (“Batch info”). These values are used for listings without a batch.</p>
+          <div class="rg-carte">
+            <label class="rg-r"><span class="rg-t"><b>Name of the batch</b></span><input name="lotNom" class="rg-txt"></label>
+            <label class="rg-r"><span class="rg-t"><b>Total cost of the batch</b><small>Shipping included.</small></span><span class="rg-c"><input name="lotCout" type="number" step="0.01" class="rg-num l"> €</span></label>
+            <label class="rg-r"><span class="rg-t"><b>Number of items in the batch</b><small>Used to work out the cost per item.</small></span><input name="lotNbArticles" type="number" class="rg-num"></label>
+            <label class="rg-r"><span class="rg-t"><b>Sales goal</b></span><span class="rg-c"><input name="objectif" type="number" class="rg-num l"> €</span></label>
+            <label class="rg-r"><span class="rg-t"><b>Target multiplier</b></span><input name="multiplicateur" type="number" step="0.1" class="rg-num"></label>
+          </div>
+        </details>
+      </div>
+
+      <div class="rg-sec" id="rgSauve" data-groupe="ICE" data-ic="sauve" data-titre="Backup" data-desc="A copy of your listings and photos, kept safe.">
+        <div class="rg-carte">
+          <div class="rg-r"><span class="rg-t"><b>Back up everything</b><small id="saveMsg">Listings and photos, in one file. API keys are never put in the backup.</small></span><button type="button" class="btn" id="btnSave">Back up</button></div>
+          <div class="rg-r"><span class="rg-t"><b>Restore a backup</b><small>Your current listings are kept.</small></span><label class="btn">Choose the file<input type="file" id="fileRestore" accept="application/json,.json" hidden></label></div>
+          <label class="rg-r"><span class="rg-t"><b>Automatic backup every day</b><small>Listings, without the photos, in Downloads/ICE-sauvegardes.</small></span><input type="checkbox" class="sw" name="sauvegardeAuto"></label>
+        </div>
+        <h3 class="rg-st danger">Danger zone</h3>
+        <div class="rg-carte danger">
+          <div class="rg-r"><span class="rg-t"><b>Erase everything</b><small>All the photos and items in ICE. Your Vinted listings are not affected.</small></span><button type="button" class="btn rouge" id="btnWipe">Erase everything</button></div>
+        </div>
+      </div>
+
+      <div class="rg-sec" id="rgMaj" data-groupe="ICE" data-ic="maj" data-titre="Update" data-desc="The latest version of ICE in one click, without losing anything.">
+        <div class="rg-carte">
+          <div class="rg-r"><span class="rg-t"><b>ICE <span id="majVer"></span> <span id="majEtat" class="rg-badge" hidden></span></b><small id="majInfo">Never delete the extension to update it: you would lose your photos and listings.</small></span><button type="button" class="btn primary" id="btnMaj">Update ICE</button></div>
+          <div class="rg-r" id="majRetour" hidden><span class="rg-t"><small id="majMsg" aria-live="polite"></small></span><button type="button" class="btn" id="btnMajExt" hidden>See the ICE folder</button></div>
+        </div>
+        <p class="muted rg-note" id="majAide" hidden>The 1st time, Chrome asks you to choose the “ice-vinted” folder (where you unzipped ICE): select it and accept. After that, one click is enough.</p>
+        <div class="rg-carte">
+          <div class="rg-r"><span class="rg-t"><b>Reload ICE</b><small>If a screen is frozen, or after replacing the files by hand.</small></span><button type="button" class="btn" id="btnReload">Reload ICE</button></div>
+        </div>
+      </div>
+
+    </form>
+    </div>
+  </section>
+</main>
+
+<template id="tplItem">
+  <article class="item">
+    <div class="item-photos"><div class="thumbs"></div></div>
+    <div class="item-body">
+      <div class="item-head">
+        <span class="badge"></span>
+        <span class="apercu muted"></span>
+        <span class="cost muted"></span>
+      </div>
+      <div class="grid">
+        <label class="w2">Title <input data-f="titre" maxlength="100"></label>
+        <label>Brand <input data-f="marque"></label>
+        <label>Model <input data-f="modele"></label>
+        <label>Category <input data-f="categorie"></label>
+        <label>Gender <input data-f="genre"></label>
+        <label>Size <input data-f="taille"></label>
+        <label>French size <input data-f="taille_fr"></label>
+        <label>Condition <select data-f="etat"></select></label>
+        <label>Colours <input data-f="couleurs"></label>
+        <label>Material <input data-f="matiere"></label>
+        <label>SKU / ref. <input data-f="sku"></label>
+        <label class="w2">Measurements <input data-f="mesures"></label>
+        <label class="w2">Flaws <input data-f="defauts"></label>
+        <label class="w2">Description <textarea data-f="description" rows="8"></textarea></label>
+        <label>Suggested price (€) <input data-f="prix_conseille" type="number"></label>
+        <label>Minimum price (€) <input data-f="prix_plancher" type="number"></label>
+        <label class="w2">Notes for the AI <input data-f="notes" placeholder="e.g. small stain on left sleeve, US size"></label>
+      </div>
+      <p class="verif" hidden></p>
+      <p class="justif muted" hidden></p>
+      <div class="actions">
+        <button class="btn" data-a="analyse">Write (AI)</button>
+        <button class="btn" data-a="img-ameliorer">Improve the photo</button>
+        <button class="btn" data-a="img-portee">Worn photo</button>
+        <button class="btn" data-a="img-manuel">G Do it in Gemini (free)</button>
+        <button class="btn" data-a="prete">Approve</button>
+        <button class="btn primary" data-a="publish">Publish on Vinted</button>
+        <button class="btn" data-a="sold">Sold</button>
+        <button class="btn" data-a="repost" hidden>Relist</button>
+        <select class="tplSel" title="Listing templates" style="width:auto"></select>
+        <button class="btn ghost" data-a="delete">️</button>
+      </div>
+    </div>
+  </article>
+</template>
+<script type="module" src="demarrer.js"></script>
+<div id="licenceLock" hidden style="position:fixed;inset:0;background:rgba(20,30,35,.92);z-index:9999;display:flex;align-items:center;justify-content:center">
+  <div style="background:var(--surface);border:1px solid var(--bd);border-radius:14px;padding:28px;max-width:440px;width:90%;font-family:inherit">
+    <h2 style="margin-top:0">ICE – beta</h2>
+    <div id="licBeta" hidden style="background:var(--ice-l);border-radius:10px;padding:14px;margin-bottom:16px">
+      <b>Free beta</b> <span class="muted" id="licBetaFin"></span>
+      <p style="margin:8px 0">Type your username, that's all.</p>
+      <input id="licPseudo" placeholder="Your username" style="width:100%;padding:10px" maxlength="40">
+      <p style="margin:10px 0 0"><button class="btn primary" id="licBetaBtn">Activate the free beta</button> <span id="licBetaMsg" class="muted"></span></p>
+    </div>
+    <p>The free beta is over. Paste your key to keep using ICE.</p>
+    <input id="licCle" placeholder="ICE-…" style="width:100%;padding:10px;font-family:monospace">
+    <p><button class="btn" id="licActiver">Activate the key</button> <span id="licMsg" class="muted"></span></p>
+    <p class="muted" id="licAide">No key? Ask for it on the ICE Discord.</p>
+  </div>
+</div>
+</body>
+</html>
