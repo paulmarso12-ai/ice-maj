@@ -15,6 +15,7 @@ import { cout, frais, prevu, poserFrais, signe } from './benefice.js';
 import { ouvrirPublication } from './v7/publier.js';
 import { rendreBallots, aDesBallots } from './ballots.js';
 import { excel } from './tableur.js';
+import { remettreEnLigne, enReserve, dejaRelance } from './relancer.js';
 import { oubliees, lireOubliees, bandeauOubliees, voirOubliees } from './oubliees.js';
 export { cout };
 const $ = s => document.querySelector(s), J = 864e5;
@@ -269,7 +270,7 @@ export function ouvrirVente(id) {
   if (id.includes('|')) return toast(`This sale is on ${esc(etiquette(id.split('|')[0]))}. Open its Chrome to edit it.`);
   const i = C.ctx.items.find(x => x.id === id); if (!i) return; const c = cout(i), montre = prix(i), vinted = Number(i.prixVenteVinted) || 0, txt = x => x == null ? '' : String(x).replace('.', ',');
   const lien = /^https:\/\/www\.vinted\.fr\/items\/\d+/.test(i.vintedUrl || '') ? i.vintedUrl : '';
-  const v = modal({ titre: titre(i), classe: 'petite', corps: `<div class="ct">${photo(i)}<div>${champs(txt(prix(i) || null), champJour(i.soldAt), txt(c), frais(i))}<p id="vfG"></p>${vinted && vinted !== montre ? `<button type="button" class="vf-lien" id="vfV" title="Use this price">Paid on Vinted: ${euro(vinted)}</button>` : ''}</div></div>${lien ? `<a href="${esc(lien)}" target="_blank" rel="noopener">View on Vinted</a>` : ''}`,
+  const v = modal({ titre: titre(i), classe: 'petite', corps: `<div class="ct">${photo(i)}<div>${champs(txt(prix(i) || null), champJour(i.soldAt), txt(c), frais(i))}<p id="vfG"></p>${vinted && vinted !== montre ? `<button type="button" class="vf-lien" id="vfV" title="Use this price">Paid on Vinted: ${euro(vinted)}</button>` : ''}</div></div>${lien ? `<a href="${esc(lien)}" target="_blank" rel="noopener">View on Vinted</a>` : ''}${i.origine === 'ailleurs' ? '' : `<div class="vf-rl"><span><b>${enReserve(i) ? 'ICE puts it back online on its own' : 'Still have one to sell?'}</b><small>${enReserve(i) ? `${enReserve(i)} in reserve.` : 'New listing, same photos and same text. This sale still counts.'}</small></span>${enReserve(i) ? '' : `<button type="button" class="btn" id="vfR">${dejaRelance(i) ? 'View the listing' : 'Put back online'}</button>`}</div>`}`,
     pied: `${ordre.length > 1 && ordre.includes(id) ? '<span class="vf-n"><button type="button" class="btn" id="vfH" aria-label="Previous sale">↑</button><button type="button" class="btn" id="vfB" aria-label="Next sale">↓</button></span>' : ''}<button type="button" class="btn" id="vfN">${i.origine === 'ailleurs' ? 'Delete' : 'Not sold'}</button><button type="button" class="btn primary" id="vfO">Save</button>` });
   const g = () => { const x = lireChamps(v); v.$('#vfG').innerHTML = x.p != null && x.c != null ? `Profit: <b class="${x.p - x.c - x.f > 0 ? 'plus' : ''}">${signe(x.p - x.c - x.f)}</b>` : ''; }; g(); v.$('.vt-f').oninput = g;
   if (v.$('#vfV')) v.$('#vfV').onclick = () => { v.$('#vfP').value = txt(vinted); g(); };
@@ -278,6 +279,7 @@ export function ouvrirVente(id) {
   if (v.$('#vfH')) { v.$('#vfH').disabled = k < 1; v.$('#vfB').disabled = k >= ordre.length - 1; v.$('#vfH').onclick = () => aller(-1); v.$('#vfB').onclick = () => aller(1); v.$('.vt-f').onkeydown = e => { if (e.target.type !== 'date' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); aller(e.key === 'ArrowUp' ? -1 : 1); } }; }
   const enregistrer = async () => { const x = lireChamps(v); if (!x.p) { v.$('#vfP').focus(); return false; } await relire(i); if (champJour(i.soldAt) !== v.$('#vfD').value) { i.soldAt = x.t; i.venteAuto = false; } poserPrix(i, x.p, montre); if (x.c == null) delete i.coutAchat; else if (x.c !== c) i.coutAchat = x.c; poserFrais(i, x.f); v.fermer(); await garder(i); return true; };
   v.$('#vfO').onclick = enregistrer;
+  if (v.$('#vfR')) v.$('#vfR').onclick = async e => { e.target.disabled = true; if (await enregistrer()) remettreEnLigne(id); else e.target.disabled = false; };
   v.$('#vfN').onclick = async () => {
     if (facturee(i)) return toast('This sale has an invoice. Cancel the invoice first, in Sales, Invoices.');
     if (i.origine === 'ailleurs') { v.fermer(); if (!await demander('Delete this sale?', 'It disappears from your numbers.', 'Delete', 'Cancel', true)) return; await C.ctx.db.del('items', i.id); await C.ctx.load(); return dessinerArgent(); }

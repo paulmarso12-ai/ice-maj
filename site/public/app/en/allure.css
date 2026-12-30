@@ -230,3 +230,4 @@ body.v7-avec-panneau .v7-toast,body:has(.dr-barre:not([hidden])) .v7-toast{botto
 @media(max-width:760px){.ac-l.en{flex-wrap:wrap;gap:6px 12px}.ac-l.en>span:not(.ac-px){flex:1 0 calc(100% - 60px)}.ac-l.en>small{flex:1 1 auto}.ac-l.en>.btn{margin-left:auto}}
 .ac-c.vt-enc+.vt-enc{margin-top:0}@media(max-width:760px){#ouC .va{flex-wrap:nowrap}#ouC .va>span{min-width:0}#ouC .va>.btn{padding:0 12px}}
 @media(min-width:821px){#aideBtn{width:124px!important;right:auto!important}}
+.vf-rl{display:flex;align-items:center;gap:14px;margin-top:18px;padding-top:16px;border-top:1px solid var(--bd-2)}.vf-rl>span{flex:1;min-width:0}.vf-rl b,.vf-rl small{display:block;font-size:14px}.vf-rl small{color:var(--mut);font-size:12.5px;margin-top:2px}.vf-rl .btn{flex:none}
