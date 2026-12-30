@@ -320,6 +320,7 @@ export function initArgent() {
   const h = C.ctx.hooks, avant = h.afterRender; h.afterRender = (...a) => { avant?.(...a); setTimeout(dessinerArgent); };
   chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && (ch.msgQ || ch.queue)) rendreAccueil().catch(() => {}); });
   addEventListener('ice-comptes', dessinerArgent);
+  addEventListener('ice-oubliees', () => lireOubliees().then(x => x && dessinerArgent()));
   let l = innerWidth; addEventListener('resize', () => { if (innerWidth !== l) { l = innerWidth; rendreAccueil(); } });
 }
 // On arrive sur l'accueil dès qu'il y a quelque chose à y voir

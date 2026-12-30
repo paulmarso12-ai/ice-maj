@@ -4,11 +4,17 @@ import { auMoins } from './dressing.js';
 let l = [], lu = 0, enCours = null;
 const site = window.iceSite, ps = n => plur(n, "sale");
 export const oubliees = () => l;
-// vrai si la liste a changé
+// vrai si la liste a changé. Une réponse perdue (lien avec l'extension coupé un instant, ICE qui redémarre) est redemandée, jamais retenue comme « rien ».
+let rates = 0, relance = 0;
 export function lireOubliees(age = 5 * 6e4) {
   if (!site.ext || !auMoins('8.9.3') || Date.now() - lu < age) return Promise.resolve(false);
-  return enCours ||= send({ type: 'ventesHorsIce' }).then(r => { lu = Date.now(); if (!r?.ok) return false; const avant = JSON.stringify(l); l = r.liste || []; return JSON.stringify(l) !== avant; }).finally(() => { enCours = null; });
+  return enCours ||= Promise.race([send({ type: 'ventesHorsIce' }), new Promise(r => setTimeout(r, 30000))]).then(r => {
+    if (!r?.ok) { if (++rates <= 6) { clearTimeout(relance); relance = setTimeout(() => dispatchEvent(new Event('ice-oubliees')), 3000 * rates); } return false; }
+    lu = Date.now(); rates = 0; const avant = JSON.stringify(l); l = r.liste || []; return JSON.stringify(l) !== avant;
+  }).finally(() => { enCours = null; });
 }
+// ICE a relu les commandes Vinted : la liste a pu changer
+chrome.storage.onChanged.addListener((ch, z) => { if (z === 'local' && (ch.iceVentesVinted || ch.iceVentesIgnorees)) { lu = 0; dispatchEvent(new Event('ice-oubliees')); } });
 export const bandeauOubliees = () => l.length ? `<div class="ac-c vt-enc"><span><b>${plur(l.length, "Vinted sale is not in ICE", "Vinted sales are not in ICE")}</b><small>Add them so your earnings are right.</small></span><button type="button" class="btn primary" data-a="oubliees">View</button></div>` : '';
 const jour = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 const image = v => /^https:\/\/[\w.-]+\.vinted\.net\//.test(v.photo) ? `<img src="${esc(v.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<i class="ph0"></i>';
