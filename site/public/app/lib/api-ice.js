@@ -5,19 +5,20 @@ import { db } from './db.js';
 import { urlServeur, enTetesServeur } from './serveur.js';
 import { coutArticle, lotDe } from './achats.js';
 
-const enc = new TextEncoder();
-const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
-const hasard = () => b64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
-const lireCle = async () => (await chrome.storage.local.get('iceApi')).iceApi || null; // { cle, ecr, cree, at, h }
+export const enc = new TextEncoder();
+export const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+export const hasard = () => b64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+export const lireCle = async () => (await chrome.storage.local.get('iceApi')).iceApi || null; // { cle, ecr, cree, at, h }
 
-let vu = { url: '', at: 0, ok: false };
-async function serveurSait(st) { // l'API existe à partir du serveur v1.6
+let vu = { url: '', at: 0, v: 0 };
+export async function serveurSait(st, min = 6) { // v9 : 7 = l'API qui agit
+  // l'API existe à partir du serveur v1.6
   const url = urlServeur(st); if (!url) return false;
-  if (vu.url === url && Date.now() - vu.at < 10 * 60000) return vu.ok;
-  let ok = false;
-  try { const m = (await (await fetch(url + '/', { cache: 'no-store', signal: AbortSignal.timeout(10000) })).text()).match(/\(v(\d+)\.(\d+)/); ok = !!m && (Number(m[1]) > 1 || (Number(m[1]) === 1 && Number(m[2]) >= 6)); } catch { return vu.url === url ? vu.ok : false; }
-  vu = { url, at: Date.now(), ok }; return ok;
+  if (vu.url === url && Date.now() - vu.at < 10 * 60000) return vu.v >= min;
+  let v = 0;
+  try { const m = (await (await fetch(url + '/', { cache: 'no-store', signal: AbortSignal.timeout(10000) })).text()).match(/\(v(\d+)\.(\d+)/); v = m ? Number(m[1]) > 1 ? 99 : Number(m[1]) === 1 ? Number(m[2]) : 0 : 0; } catch { return vu.url === url && vu.v >= min; }
+  vu = { url, at: Date.now(), v }; return v >= min;
 }
 async function appel(st, e, chemin, method, body) {
   const r = await fetch(`${urlServeur(st)}/v1/cle/${chemin}`, { method, cache: 'no-store', signal: AbortSignal.timeout(40000), headers: { ...(await enTetesServeur()), 'x-cle': await sha('ice-api|' + e.cle), 'x-cle-e': e.ecr, ...(body ? { 'content-type': 'text/plain' } : {}) }, ...(body ? { body } : {}) });

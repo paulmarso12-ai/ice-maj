@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>API d'ICE : la documentation</title>
-<meta name="description" content="Lire ses annonces, ses ventes et ses bénéfices ICE depuis Google Sheets ou un autre outil.">
+<meta name="description" content="Lire ses annonces, ses ventes et ses bénéfices ICE depuis Google Sheets ou un autre outil, et laisser son IA agir dans ICE.">
 <link rel="icon" href="/logo/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
@@ -15,11 +15,11 @@
 <body>
 <div class="l"><div class="haut"><a class="logo" href="/"><img src="/logo/ice-logo-sombre.svg" width="81" height="30" alt="ICE"></a><a href="/#etapes">Comment ça marche</a><a href="/#questions">Questions</a><a class="b" href="/app/">Ouvrir ICE</a></div></div>
 <main class="l"><div class="texte doc"><h1>L'API d'ICE</h1>
-<p>Lis tes annonces, ton stock, tes ventes et tes bénéfices depuis un autre outil. L'API est en lecture seule : personne ne peut publier, modifier ou supprimer avec ta clé.</p>
+<p>Lis tes annonces, ton stock, tes ventes et tes bénéfices depuis un autre outil. Avec une deuxième clé, ton outil ou ton IA peut aussi répondre, changer un prix, créer et publier une annonce.</p>
 <p class="ia"><button type="button" class="b" id="copieIA">Tout copier pour l'IA</button><span class="mini">Colle ensuite dans ChatGPT, Claude ou une autre IA, et dis-lui ce que tu veux faire.</span></p>
-<h2 id="cle">Ta clé</h2>
+<h2 id="cle">Ta clé de lecture</h2>
 <ol><li>Ouvre ICE sur l'ordinateur où l'extension est installée.</li><li>Va dans Réglages, puis API.</li><li>Clique « Créer ma clé », puis « Copier ».</li></ol>
-<p>Garde-la pour toi : qui a ta clé voit tes chiffres. Si elle a fuité, supprime-la au même endroit et crées-en une autre. Il y a une clé par profil Chrome, donc une par compte Vinted.</p>
+<p>Garde-la pour toi : qui a ta clé voit tes chiffres. Si elle a fuité, supprime-la au même endroit et crées-en une autre. Il y a une clé par profil Chrome, donc une par compte Vinted. Cette clé peut seulement lire.</p>
 <h2 id="sheets">Dans Google Sheets</h2>
 <p>Le plus simple : dans Réglages, API, clique « Copier la formule » et colle-la dans une case vide. Elle ressemble à ça :</p>
 <div class="cd"><pre><code>=IMPORTDATA(&quot;https://ice-ia.ice-annonces.workers.dev/api/v1/ventes?format=csv&amp;nombres=virgule&amp;cle=TA_CLE&quot;)</code></pre></div>
@@ -102,8 +102,121 @@ const { donnees, total } = await r.json();</code></pre></div>
 <p>Le compte Vinted, le nombre d'annonces et de ventes, et les demandes qu'il te reste aujourd'hui.</p>
 <h2 id="csv">En CSV</h2>
 <p>Ajoute <code>format=csv</code> à <code>ventes</code>, <code>articles</code>, <code>lots</code> ou <code>resume</code> (mois par mois). Les nombres ont un point, ou une virgule avec <code>nombres=virgule</code>. Les dates sont comme <code>2026-12-31</code>, et tout tient sur une page de 5 000 lignes. C'est le seul format où la clé peut aller dans l'adresse, avec <code>cle=</code>.</p>
+<h2 id="agir">Agir depuis un outil</h2>
+<p>Dans Réglages, API, crée une « clé pour agir ». Elle commence par <code>icw_</code>, marche 90 jours et sait aussi lire. Elle va seulement dans l'en-tête <code>Authorization</code>, jamais dans une adresse. Dans les exemples, <code>TA_CLE_POUR_AGIR</code> la remplace.</p>
+<div class="cd"><pre><code>curl -X POST -H &quot;Authorization: Bearer TA_CLE_POUR_AGIR&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;vinted_id&quot;:&quot;7654321098&quot;,&quot;prix&quot;:18}' \
+  &quot;https://ice-ia.ice-annonces.workers.dev/api/v1/actions/changer_prix&quot;</code></pre></div>
+<p>C'est ton ICE qui fait l'action, sur ton compte Vinted : il doit être ouvert. Il répond en général en quelques secondes.</p>
+<div class="cd"><pre><code>{
+  &quot;ordre&quot;: &quot;4f1c…&quot;,
+  &quot;etat&quot;: &quot;fait&quot;,
+  &quot;resultat&quot;: {
+    &quot;vinted_id&quot;: &quot;7654321098&quot;,
+    &quot;titre&quot;: &quot;Jean Levi's 501 bleu&quot;,
+    &quot;message&quot;: &quot;ICE s'en occupe dans la minute, avec ses délais habituels.&quot;,
+    &quot;ancien_prix&quot;: 22,
+    &quot;nouveau_prix&quot;: 18
+  }
+}</code></pre></div>
+<div class="tb"><table><thead><tr><th>Réponse</th><th><code>etat</code></th><th>Ce que ça veut dire</th></tr></thead><tbody><tr><td>200</td><td><code>fait</code></td><td>ICE a fait l'action, ou l'a mise dans sa file quand <code>message</code> le dit</td></tr><tr><td>422</td><td><code>refuse</code></td><td>ICE ne l'a pas faite, et <code>message</code> dit pourquoi</td></tr><tr><td>202</td><td><code>en_attente</code></td><td>ICE n'a pas encore pris la demande. Après 1 heure, elle est abandonnée</td></tr><tr><td>202</td><td><code>en_cours</code></td><td>ICE est en train de la faire</td></tr></tbody></table></div>
+<p>Après une réponse 202, demande la suite avec le numéro <code>ordre</code> : <code>GET /api/v1/ordres/NUMERO</code>. Deux autres états sont possibles : <code>abandonne</code> (jamais faite) et <code>a_verifier</code> (ICE s'est arrêté au milieu : regarde sur Vinted avant de recommencer). La même action envoyée deux fois en 10 minutes n'est faite qu'une fois, et la réponse contient alors <code>deja</code>.</p>
+<p>La liste à jour, avec les limites de chaque paramètre, se lit sans clé : <code>GET https://ice-ia.ice-annonces.workers.dev/api/v1/actions</code>. Limites : 20 demandes par minute, 300 actions et 1 000 lectures par jour.</p>
+<ul><li>Il n'existe aucune action pour retirer ou envoyer de l'argent.</li><li>ICE refuse d'accepter une offre sous ton prix minimum, et ne donne jamais ce minimum.</li><li>Le texte complet d'une annonce déjà en ligne ne se remplace pas : tu peux changer son prix ou compléter sa description.</li></ul>
+<!-- actions -->
+<h2 id="direct">Les actions qui lisent en direct</h2>
+<h3 id="a-mon_dressing"><code>mon_dressing</code></h3>
+<p>Les annonces en ligne sur Vinted en ce moment, avec prix, vues et favoris.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>q</code></td><td>Mots cherchés dans le titre et la marque.</td></tr><tr><td><code>page</code></td><td>Page, à partir de 1. (nombre entier)</td></tr><tr><td><code>par_page</code></td><td>Lignes par page, 100 au plus. (nombre entier)</td></tr></tbody></table></div>
+<h3 id="a-conversations"><code>conversations</code></h3>
+<p>Les dernières conversations Vinted, avec le dernier message et l'offre en attente.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>suite</code></td><td>Valeur « suite » de la réponse d'avant, pour voir les plus anciennes.</td></tr></tbody></table></div>
+<h3 id="a-conversation"><code>conversation</code></h3>
+<p>Tous les messages et offres d'une conversation.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>conversation</code></td><td>Obligatoire. Numéro de la conversation (champ id de conversations).</td></tr></tbody></table></div>
+<h3 id="a-colis"><code>colis</code></h3>
+<p>Les ventes qui attendent d'être envoyées.</p>
+<h3 id="a-porte_monnaie"><code>porte_monnaie</code></h3>
+<p>L'argent disponible et en attente sur Vinted. Lecture seule : ICE ne fait aucun virement.</p>
+<h3 id="a-etat"><code>etat</code></h3>
+<p>Le compte Vinted relié, les files en cours et ce qui tourne tout seul.</p>
+<h3 id="a-stock_auto"><code>stock_auto</code></h3>
+<p>Les articles que tu as en plusieurs exemplaires et ce qu'il en reste.</p>
+<h2 id="faire">Les actions qui changent quelque chose</h2>
+<h3 id="a-repondre"><code>repondre</code></h3>
+<p>Envoie un message dans une conversation Vinted.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>conversation</code></td><td>Obligatoire. Numéro de la conversation (champ id de conversations).</td></tr><tr><td><code>texte</code></td><td>Obligatoire. Le message, 1 000 caractères au plus.</td></tr></tbody></table></div>
+<h3 id="a-repondre_offre"><code>repondre_offre</code></h3>
+<p>Accepte, refuse ou contre une offre. Sous ton prix minimum, ICE refuse.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>conversation</code></td><td>Obligatoire. Numéro de la conversation (champ id de conversations).</td></tr><tr><td><code>action</code></td><td>Obligatoire. Ce qu'il faut faire. (<code>accepter</code>, <code>refuser</code>, <code>contre</code>)</td></tr><tr><td><code>offre</code></td><td>Numéro de l'offre (champ offre_en_attente.id). Pas utile pour une contre-offre.</td></tr><tr><td><code>prix</code></td><td>Prix de la contre-offre. (nombre)</td></tr></tbody></table></div>
+<h3 id="a-changer_prix"><code>changer_prix</code></h3>
+<p>Change le prix d'une annonce en ligne sur Vinted.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>vinted_id</code></td><td>Obligatoire. Numéro de l'annonce sur Vinted (champ vinted_id de mon_dressing).</td></tr><tr><td><code>prix</code></td><td>Obligatoire. Nouveau prix en euros. (nombre)</td></tr></tbody></table></div>
+<h3 id="a-completer_description"><code>completer_description</code></h3>
+<p>Ajoute un texte à la fin de la description d'une annonce en ligne.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>vinted_id</code></td><td>Obligatoire. Numéro de l'annonce sur Vinted (champ vinted_id de mon_dressing).</td></tr><tr><td><code>texte</code></td><td>Obligatoire. Le texte à ajouter.</td></tr></tbody></table></div>
+<h3 id="a-prix_minimum"><code>prix_minimum</code></h3>
+<p>Le plus bas qu'ICE peut accepter pour une annonce. 0 pour l'enlever.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>vinted_id</code></td><td>Obligatoire. Numéro de l'annonce sur Vinted (champ vinted_id de mon_dressing).</td></tr><tr><td><code>prix</code></td><td>Obligatoire. Prix minimum en euros, ou 0. (nombre)</td></tr></tbody></table></div>
+<h3 id="a-republier"><code>republier</code></h3>
+<p>Remet une annonce en haut : ICE en publie une neuve et retire l'ancienne. Les favoris et les vues repartent à zéro.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>vinted_id</code></td><td>Obligatoire. Numéro de l'annonce sur Vinted (champ vinted_id de mon_dressing).</td></tr><tr><td><code>prix</code></td><td>Nouveau prix, si tu veux le changer. (nombre)</td></tr></tbody></table></div>
+<h3 id="a-supprimer_annonce"><code>supprimer_annonce</code></h3>
+<p>Retire une annonce de Vinted. La fiche reste dans ICE.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>vinted_id</code></td><td>Obligatoire. Numéro de l'annonce sur Vinted (champ vinted_id de mon_dressing).</td></tr></tbody></table></div>
+<h3 id="a-creer_annonce"><code>creer_annonce</code></h3>
+<p>Crée une fiche dans ICE. Elle n'est pas publiée : ajoute des photos, puis utilise publier.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>titre</code></td><td>Obligatoire. Titre, 100 caractères au plus.</td></tr><tr><td><code>description</code></td><td>Description.</td></tr><tr><td><code>prix</code></td><td>Prix de vente en euros. (nombre)</td></tr><tr><td><code>prix_minimum</code></td><td>Le plus bas qu'ICE peut accepter en négociant. (nombre)</td></tr><tr><td><code>categorie</code></td><td>Chemin Vinted, par exemple « Hommes &gt; Vêtements &gt; Jeans &gt; Jeans droits ».</td></tr><tr><td><code>marque</code></td><td>Marque.</td></tr><tr><td><code>taille</code></td><td>Taille comme sur Vinted.</td></tr><tr><td><code>etat</code></td><td>État de l'article. (<code>Neuf avec étiquette</code>, <code>Neuf sans étiquette</code>, <code>Très bon état</code>, <code>Bon état</code>, <code>Satisfaisant</code>)</td></tr><tr><td><code>couleurs</code></td><td>Une ou deux couleurs, séparées par une virgule.</td></tr><tr><td><code>matiere</code></td><td>Matière.</td></tr><tr><td><code>colis</code></td><td>Taille du colis. (<code>Petit</code>, <code>Moyen</code>, <code>Grand</code>)</td></tr><tr><td><code>type</code></td><td>Type d'article, par exemple Jean ou Pull.</td></tr><tr><td><code>prix_achat</code></td><td>Ce que l'article t'a coûté, en euros. (nombre)</td></tr><tr><td><code>lot</code></td><td>Nom ou numéro d'un lot existant.</td></tr></tbody></table></div>
+<h3 id="a-modifier_annonce"><code>modifier_annonce</code></h3>
+<p>Change la fiche d'un article pas encore publié. Pour une annonce en ligne : changer_prix ou completer_description.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>id</code></td><td>Obligatoire. Numéro de l'article dans ICE (champ id de articles, ou ice_id de mon_dressing).</td></tr><tr><td><code>titre</code></td><td>Titre, 100 caractères au plus.</td></tr><tr><td><code>description</code></td><td>Description.</td></tr><tr><td><code>prix</code></td><td>Prix de vente en euros. (nombre)</td></tr><tr><td><code>prix_minimum</code></td><td>Le plus bas qu'ICE peut accepter en négociant. (nombre)</td></tr><tr><td><code>categorie</code></td><td>Chemin Vinted, par exemple « Hommes &gt; Vêtements &gt; Jeans &gt; Jeans droits ».</td></tr><tr><td><code>marque</code></td><td>Marque.</td></tr><tr><td><code>taille</code></td><td>Taille comme sur Vinted.</td></tr><tr><td><code>etat</code></td><td>État de l'article. (<code>Neuf avec étiquette</code>, <code>Neuf sans étiquette</code>, <code>Très bon état</code>, <code>Bon état</code>, <code>Satisfaisant</code>)</td></tr><tr><td><code>couleurs</code></td><td>Une ou deux couleurs, séparées par une virgule.</td></tr><tr><td><code>matiere</code></td><td>Matière.</td></tr><tr><td><code>colis</code></td><td>Taille du colis. (<code>Petit</code>, <code>Moyen</code>, <code>Grand</code>)</td></tr><tr><td><code>type</code></td><td>Type d'article, par exemple Jean ou Pull.</td></tr><tr><td><code>prix_achat</code></td><td>Ce que l'article t'a coûté, en euros. (nombre)</td></tr></tbody></table></div>
+<h3 id="a-ajouter_photo"><code>ajouter_photo</code></h3>
+<p>Ajoute une photo à une fiche pas encore publiée. Donne une adresse https publique, ou l'image en base64.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>id</code></td><td>Obligatoire. Numéro de l'article dans ICE (champ id de articles, ou ice_id de mon_dressing).</td></tr><tr><td><code>adresse</code></td><td>Adresse https de l'image, 10 Mo au plus.</td></tr><tr><td><code>base64</code></td><td>Image JPEG, PNG ou WebP en base64, 500 Ko au plus.</td></tr></tbody></table></div>
+<h3 id="a-publier"><code>publier</code></h3>
+<p>Met une fiche prête dans la file de publication d'ICE, avec l'espacement habituel.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>id</code></td><td>Obligatoire. Numéro de l'article dans ICE (champ id de articles, ou ice_id de mon_dressing).</td></tr></tbody></table></div>
+<h3 id="a-regler_reserve"><code>regler_reserve</code></h3>
+<p>Dit combien d'exemplaires tu as encore : à chaque vente, ICE remet l'annonce en ligne. 0 pour arrêter.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>id</code></td><td>Obligatoire. Numéro de l'article dans ICE (champ id de articles, ou ice_id de mon_dressing).</td></tr><tr><td><code>exemplaires</code></td><td>Obligatoire. Exemplaires en réserve. (nombre entier)</td></tr></tbody></table></div>
+<h3 id="a-prix_achat"><code>prix_achat</code></h3>
+<p>Écrit ce qu'un article t'a coûté, pour le bénéfice.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>id</code></td><td>Obligatoire. Numéro de l'article dans ICE (champ id de articles, ou ice_id de mon_dressing).</td></tr><tr><td><code>prix</code></td><td>Obligatoire. Prix d'achat en euros. (nombre)</td></tr></tbody></table></div>
+<h3 id="a-creer_lot"><code>creer_lot</code></h3>
+<p>Crée un lot dans ICE.</p>
+<div class="tb"><table><thead><tr><th>Paramètre</th><th>Ce qu'il contient</th></tr></thead><tbody><tr><td><code>nom</code></td><td>Obligatoire. Nom du lot.</td></tr><tr><td><code>cout</code></td><td>Ce que le lot a coûté, en euros. (nombre)</td></tr><tr><td><code>articles</code></td><td>Nombre d'articles du lot. (nombre entier)</td></tr></tbody></table></div>
+<!-- /actions -->
+<h2 id="mcp">Brancher ton IA</h2>
+<p>ICE est aussi un serveur MCP : Claude, ChatGPT ou une autre IA peut se servir de toutes ces actions. L'adresse à donner :</p>
+<div class="cd"><pre><code>https://ice-ia.ice-annonces.workers.dev/mcp</code></pre></div>
+<h3>Claude</h3><ol><li>Va dans Customize, Connectors, puis « Add custom connector ».</li><li>Nomme-le ICE et colle l'adresse. S'il demande comment se connecter, choisis « Sign in now » et « Register automatically ».</li><li>Clique « Connect » : une page d'ICE s'ouvre, colles-y ta clé pour agir.</li></ol>
+<h3>ChatGPT</h3><ol><li>Ouvre <code>chatgpt.com/plugins</code>, clique « + », puis « Add custom MCP server ».</li><li>Nomme-le ICE, colle l'adresse et choisis « OAuth ».</li><li>Sur la page d'ICE, colle ta clé pour agir. Selon ton abonnement, ChatGPT peut ne pas proposer ce menu.</li></ol>
+<h3>Claude Code et les outils qui acceptent un en-tête</h3>
+<div class="cd"><pre><code>claude mcp add --transport http ice https://ice-ia.ice-annonces.workers.dev/mcp --header &quot;Authorization: Bearer TA_CLE_POUR_AGIR&quot;</code></pre></div>
+<p>Ton IA lira tes conversations. Un acheteur peut écrire un message fait pour la tromper : garde la validation avant chaque envoi, suppression ou publication. Pour tout couper, supprime la clé pour agir dans ICE.</p>
+<h2 id="prevenir">Être prévenu à chaque vente</h2>
+<p>Dans Réglages, API, ajoute jusqu'à 3 adresses https. À chaque nouvelle vente, ICE y envoie un <code>POST</code> :</p>
+<div class="cd"><pre><code>{
+  &quot;type&quot;: &quot;vente&quot;,
+  &quot;id&quot;: &quot;vente-mj4x2k&quot;,
+  &quot;cree_le&quot;: &quot;2026-12-30T18:05:00.000Z&quot;,
+  &quot;compte&quot;: &quot;ton_pseudo&quot;,
+  &quot;donnees&quot;: { &quot;id&quot;: &quot;mj4x2k&quot;, &quot;titre&quot;: &quot;Jean Levi's 501 bleu&quot;, &quot;prix_vente&quot;: 22, &quot;benefice&quot;: 15.2 }
+}</code></pre></div>
+<p><code>donnees</code> a les mêmes champs que <code>ventes</code>. Le bouton « Essayer » envoie un message de <code>type</code> <code>essai</code>. Réponds avec un code 200 à 299. Sinon, ICE réessaie 5 fois en 9 heures environ. Une même vente peut arriver deux fois : garde son <code>id</code>.</p>
+<p>Pour vérifier que le message vient d'ICE, calcule le HMAC SHA-256 de l'heure, d'un point et du corps reçu, avec le secret copié dans ICE :</p>
+<div class="cd"><pre><code>import { createHmac, timingSafeEqual } from 'node:crypto';
+
+function vientDIce(corps, entetes, secret) {
+  const quand = entetes['x-ice-timestamp'];
+  if (Math.abs(Date.now() / 1000 - Number(quand)) &gt; 300) return false;
+  const attendu = 'sha256=' + createHmac('sha256', secret).update(quand + '.' + corps).digest('hex');
+  const recu = entetes['x-ice-signature'] || '';
+  return recu.length === attendu.length &amp;&amp; timingSafeEqual(Buffer.from(recu), Buffer.from(attendu));
+}</code></pre></div>
 <h2 id="limites">À savoir</h2>
-<ul><li>Les données viennent de ton Chrome : ICE les renouvelle toutes les 5 minutes environ quand il est ouvert et que quelque chose a changé. Chrome fermé, tu lis la dernière copie, et <code>mis_a_jour</code> donne son heure.</li><li>1 000 demandes par jour et par clé, remises à zéro à minuit, heure de Paris.</li><li>Les noms des acheteurs et tes messages ne sont jamais dans l'API.</li><li>Un champ peut s'ajouter plus tard. Ceux d'ici ne changeront pas de nom dans <code>v1</code>.</li></ul>
+<ul><li>Les données viennent de ton Chrome : ICE les renouvelle toutes les 5 minutes environ quand il est ouvert et que quelque chose a changé. Chrome fermé, tu lis la dernière copie, et <code>mis_a_jour</code> donne son heure.</li><li>1 000 demandes par jour et par clé, remises à zéro à minuit, heure de Paris.</li><li>Les noms des acheteurs et tes messages ne sont jamais dans la copie que lit la clé de lecture.</li><li>Un champ peut s'ajouter plus tard. Ceux d'ici ne changeront pas de nom dans <code>v1</code>.</li></ul>
 <h2 id="erreurs">Les erreurs</h2>
 <div class="cd"><pre><code>{
   &quot;erreur&quot;: {

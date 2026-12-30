@@ -135,7 +135,7 @@ Réduction possible si achat de plusieurs articles (lot).`,
   lots: [], lotCourant: '', templates: [], appris: { prixFin: null, textes: [] }, prixAppris: [], styleAppris: null,
   pubEspacement: 3, imageOptions: { ameliorer: { fond: 'interieur' }, portee: { decor: 'simple' } }, imageDemander: true,
   sauvegardeVintedAuto: true, dressEspacement: 40, dressDock: { ouvert: true, ameliore: false },
-  stockAuto: { actif: true, delaiMin: 2, delaiMax: 6, baisse: 10, ia: false, brouillon: false },
+  stockAuto: { actif: true, delaiMin: 2, delaiMax: 6, baisse: 0, ia: false, brouillon: false },
   favRemise: 9,
   favMessage: `Hello {pseudo}, merci pour le favori ! Je peux vous le faire à {remise}€ au lieu de {prix}€ si ça vous tente 🙂`, // v7.7 : plus court, l'offre Vinted suit
   // ---- v7.1 (comme un autre outil) ----

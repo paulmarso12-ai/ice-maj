@@ -13,7 +13,7 @@
 <body>
 <div class="l"><div class="haut"><a class="logo" href="/"><img src="/logo/ice-logo-sombre.svg" width="81" height="30" alt="ICE"></a><a href="/#etapes">Comment ça marche</a><a href="/#questions">Questions</a><a class="b" href="/app/">Ouvrir ICE</a></div></div>
 <main class="l"><div class="texte"><h1>Confidentialité d'ICE</h1>
-<p><em>Dernière mise à jour : 29 décembre 2026</em></p>
+<p><em>Dernière mise à jour : 30 décembre 2026</em></p>
 <p>ICE est un assistant pour les vendeurs Vinted : une extension Chrome et le site ice.ice-annonces.workers.dev. ICE n'est pas affilié à Vinted.</p>
 <h2>Ce qu'ICE garde sur ton ordinateur</h2>
 <p>Tes annonces, tes photos, tes réglages, ta file de publication et d'envoi, le journal d'ICE et les conversations qu'ICE a lues pour toi (7 jours au plus) restent dans le stockage de l'extension, sur ton ordinateur. Le site d'ICE les affiche en les lisant dans l'extension : il ne les envoie à aucun serveur, sauf si tu relies plusieurs comptes ou si tu crées une clé API (voir plus bas). Si tu utilises le site sans l'extension, tout reste dans le stockage de ton navigateur.</p>
@@ -26,6 +26,9 @@
 <p>Si tu relies plusieurs ICE avec un code (un ICE par profil Chrome, un compte Vinted chacun), ils échangent par le serveur d'ICE : une copie de chaque compte (annonces, conversations, colis à envoyer, ventes) et les demandes que tu fais depuis le site à un autre de tes comptes. Tout est chiffré dans ton Chrome, avec une clé tirée du code : le serveur ne peut pas le lire. Le code ne quitte jamais ton Chrome ; le serveur n'en garde qu'une empreinte. Une demande est effacée dès que l'autre ICE l'a prise, et au plus tard après 1 jour. La copie d'un compte est effacée quand tu retires ce compte, ou après 60 jours sans nouvelles de son ICE. Tes accès Vinted restent dans chaque Chrome.</p>
 <h2>Clé API (option)</h2>
 <p>Si tu crées une clé API, ICE dépose sur son serveur une copie de tes annonces, de tes ventes, de tes prix d'achat et de tes lots, pour que tes outils puissent la lire. Les noms des acheteurs, tes messages et tes accès Vinted n'y sont pas. La copie est chiffrée avec une clé tirée de ta clé API, et le serveur ne garde que l'empreinte de celle-ci. Quand un outil envoie ta clé, le serveur ouvre la copie le temps de lui répondre. La copie est effacée quand tu supprimes la clé, ou après 60 jours environ sans nouvelles de ton ICE. Avec Google Sheets, ta clé se trouve dans la formule : Google la voit, et toute personne qui a accès à la feuille aussi.</p>
+<h2>Clé pour agir et IA branchée (option)</h2>
+<p>Si tu crées une clé pour agir, l'outil ou l'IA à qui tu la donnes peut demander des actions à ton ICE et lire en direct ton dressing, tes conversations, tes colis et le montant de ton porte-monnaie. Chaque demande et sa réponse passent par le serveur d'ICE. Elles y sont gardées chiffrées, avec une clé tirée de ta clé pour agir, et effacées au bout de 24 heures environ. Le serveur les ouvre seulement le temps de répondre à ton outil. Ce que ton outil ou ton IA (Claude, ChatGPT ou un autre) fait ensuite de ces textes dépend de ses propres règles. Supprimer la clé coupe l'accès et efface les demandes.</p>
+<p>Si tu ajoutes une adresse à prévenir, ICE y envoie chaque vente (article, prix, coût, bénéfice et ton pseudo Vinted) en passant par son serveur, qui n'en garde rien. Le nom de l'acheteur n'y est pas.</p>
 <h2>Discord (option)</h2>
 <p>Si tu relies un salon Discord, l'extension y écrit directement ce qu'ICE fait pour toi : le titre de l'article, son prix, sa photo, le lien de l'annonce et ton pseudo Vinted. Les noms des acheteurs et leurs messages n'y sont jamais. L'adresse du salon reste dans ton Chrome et ne passe pas par le serveur d'ICE.</p>
 <h2>Ton compte Vinted</h2>
