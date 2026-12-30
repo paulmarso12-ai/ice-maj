@@ -11,3 +11,5 @@
 #essai button{border:0;font:650 16px Texte,sans-serif;cursor:pointer}#essai button:disabled{opacity:.6}
 #essai :focus-visible,.cd button:focus-visible,.cd pre:focus-visible{outline:2px solid var(--glace);outline-offset:2px}.doc .mini{font-size:14px;color:var(--gris)}
 .tb td code{overflow-wrap:normal}
+
+.ia{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.ia .b{border:0;cursor:pointer;font:inherit;font-weight:600}.ia .mini{margin:0}

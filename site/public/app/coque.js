@@ -13,6 +13,8 @@ import { initArgent, dessinerArgent, aDesVentes } from './argent.js';
 import { initJournal, dessinerJournal } from './journal.js';
 import { initApercu, dessinerApercu } from './apercu.js';
 import { initApi, ouvrirApi, apiPrete } from './api.js';
+import { initDiscord, ouvrirDiscord, discordPret } from './discord.js';
+import { initStock, ouvrirStock, stockPret } from './stock.js';
 import { initMiseAJour } from './mise-a-jour.js';
 import { ouvrirAchats } from './achats.js';
 import { lotActuel } from './v7/etat.js';
@@ -57,8 +59,8 @@ const COTE = {
   reglages: [
     ['Écriture', [['templates', 'Modèles d\'annonce', trait(TR.templates), onglet('templates')], ['appris', 'Tes habitudes', trait(TR.appris), onglet('appris')], ['rgStyle', 'Style d\'écriture', icone('style'), reglage('rgStyle')]]],
     ['Photos', [['rgLit', 'Photos et étiquettes', icone('photos'), reglage('rgLit')], ['rgPhotos', 'Après l\'import', icone('ia'), reglage('rgPhotos')], ['rgTel', 'Téléphone', icone('tel'), reglage('rgTel')]]],
-    ['Publier', [['rgPub', 'Publication', icone('pub'), reglage('rgPub')], ['rgRepost', 'Republication', icone('republier'), reglage('rgRepost')]]],
-    ['Compte', [['comptes', 'Comptes Vinted', trait(TR.compte), section('comptes')], ['rgGen', 'Général', icone('compte'), reglage('rgGen')], ['rgSauve', 'Sauvegarde', icone('sauve'), reglage('rgSauve')], ['api', 'API', trait(TR.api), () => { section('api')(); ouvrirApi(); }]]],
+    ['Publier', [['rgPub', 'Publication', icone('pub'), reglage('rgPub')], ['rgRepost', 'Republication', icone('republier'), reglage('rgRepost')], ['stock', 'Stock automatique', icone('pub'), () => { section('stock')(); ouvrirStock(); }]]],
+    ['Compte', [['comptes', 'Comptes Vinted', trait(TR.compte), section('comptes')], ['rgGen', 'Général', icone('compte'), reglage('rgGen')], ['rgSauve', 'Sauvegarde', icone('sauve'), reglage('rgSauve')], ['discord', 'Discord', trait(NAV.messages), () => { section('discord')(); ouvrirDiscord(); }], ['api', 'API', trait(TR.api), () => { section('api')(); ouvrirApi(); }]]],
   ],
   messages: [['', [['discussions', 'Discussions', trait(NAV.messages), voirDiscussions], ['rgPourToi', 'À toi de répondre', icone('msg'), reglage('rgPourToi')], ['rgNego', 'Négociation', icone('republier'), reglage('rgNego')], ['rgFav', 'Favoris', icone('fav'), reglage('rgFav')], ['rgMsgPlus', 'Merci et questions', icone('msg'), reglage('rgMsgPlus')], ['rgAuto', 'Horaires et limites', icone('auto'), reglage('rgAuto')]]]],
 };
@@ -98,11 +100,11 @@ function actif() {
 }
 const rubrique = () => document.querySelector('#settings > .rg-sec:not([hidden])')?.id || '';
 const marquer = () => {
-  const a = actif(), cote = a === 'messages' || a === 'discussions' ? 'messages' : ['reglages', 'templates', 'appris', 'comptes', 'api'].includes(a) ? 'reglages' : '';
+  const a = actif(), cote = a === 'messages' || a === 'discussions' ? 'messages' : ['reglages', 'templates', 'appris', 'comptes', 'api', 'discord', 'stock'].includes(a) ? 'reglages' : '';
   const ou = a === 'messages' || a === 'reglages' ? rubrique() : a, haut = cote || a;
   if (document.body.dataset.ecran !== a) document.body.dataset.ecran = a;
   const nav = $('#cote');
-  const etat = cote + (apiPrete() ? '+' : ''); if (nav.dataset.e !== etat) { nav.dataset.e = etat; nav.dataset.c = cote; nav.hidden = !cote; nav.innerHTML = cote ? `<h2>${cote === 'messages' ? 'Messages' : 'Réglages'}</h2>` + COTE[cote].map(([g, l]) => (g ? `<h3>${g}</h3>` : '') + l.filter(([id]) => (id !== 'discussions' || discussionsPretes()) && (id !== 'api' || apiPrete())).map(([id, nom, ic]) => `<button type="button" data-c="${id}">${ic}<span>${nom}</span></button>`).join('')).join('') : ''; document.body.classList.toggle('avec-cote', !!cote); }
+  const etat = cote + [apiPrete(), discordPret(), stockPret()].map(Number).join(''); if (nav.dataset.e !== etat) { nav.dataset.e = etat; nav.dataset.c = cote; nav.hidden = !cote; nav.innerHTML = cote ? `<h2>${cote === 'messages' ? 'Messages' : 'Réglages'}</h2>` + COTE[cote].map(([g, l]) => (g ? `<h3>${g}</h3>` : '') + l.filter(([id]) => (id !== 'discussions' || discussionsPretes()) && (id !== 'api' || apiPrete()) && (id !== 'discord' || discordPret()) && (id !== 'stock' || stockPret())).map(([id, nom, ic]) => `<button type="button" data-c="${id}">${ic}<span>${nom}</span></button>`).join('')).join('') : ''; document.body.classList.toggle('avec-cote', !!cote); }
   nav.querySelectorAll('[data-c]').forEach(b => allumer(b, b.dataset.c === ou));
   if ($('#vLot').hidden) document.body.classList.remove('lot-options');
   document.querySelectorAll('[data-m]').forEach(b => allumer(b, b.dataset.m === haut));
@@ -126,7 +128,7 @@ export function initCoque() {
   deroulant(l.firstChild, l.lastChild, () => { [...l.querySelectorAll('[data-i]')].find(b => /d'origine/.test(b.textContent)).hidden = !photosIADuLot(lotActuel()?.id).length; });
   const n = document.createElement('nav'); n.id = 'cote'; n.setAttribute('aria-label', 'Rubriques'); $('main').prepend(n);
   n.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; COTE[n.dataset.c].flatMap(x => x[1]).find(x => x[0] === b.dataset.c)[3](); scrollTo(0, 0); marquer(); });
-  comptes(); initPreparer(); initPrets(); initPortees(); initDoubles(); initAidePanneau(); initArgent(); initJournal(); initApercu(); initMiseAJour(); initDressing(); initDiscussions(); initComptes(); initProxy(); initApi(); addEventListener('ice-api', marquer); initRecuperer().catch(console.error); initPassage().catch(console.error);
+  comptes(); initPreparer(); initPrets(); initPortees(); initDoubles(); initAidePanneau(); initArgent(); initJournal(); initApercu(); initMiseAJour(); initDressing(); initDiscussions(); initComptes(); initProxy(); initApi(); initDiscord(); initStock(); addEventListener('ice-api', marquer); initRecuperer().catch(console.error); initPassage().catch(console.error);
   new MutationObserver(m => { if (m.some(x => !x.target.closest('#choixCompte,#mesComptes,#cote,#lotQ,#uploadBar,#apercu'))) marquer(); }).observe($('main'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
   marquer(); etatLien(); if (site.ext) suivreProfil();
   addEventListener('ice-installer', installer);

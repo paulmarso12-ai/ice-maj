@@ -14,7 +14,8 @@ function dessiner() {
       <div class="rg-r"><span class="rg-t"><b>Tes données</b><small>${e.erreur ? `<i class="pt"></i>Pas envoyées : ${esc(e.erreur)}` : `<i class="pt ok"></i>Envoyées ${ilya(e.envoye)}. ICE les renouvelle quand ton Chrome est ouvert.`}</small></span><button type="button" class="btn" data-api="envoyer">Actualiser</button></div></div>
     <h3 class="rg-st">Dans Google Sheets</h3><div class="rg-carte">${FEUILLES.map(([q, n]) => `<div class="rg-r"><span class="rg-t"><b>${n}</b></span><button type="button" class="btn" data-api="feuille" data-q="${q}">Copier la formule</button></div>`).join('')}</div>
     <p class="muted">Colle la formule dans une case vide et clique « Autoriser l'accès » si Google le demande. La formule contient ta clé, alors ne partage pas cette feuille.</p>
-    <h3 class="rg-st">Dans un autre outil</h3><div class="rg-carte"><div class="rg-r"><span class="rg-t"><b>Documentation</b><small>Les adresses, les filtres et des exemples à copier.</small></span><a class="btn" href="${DOC}" target="_blank" rel="noopener">Ouvrir</a></div></div>
+    <h3 class="rg-st">Dans un autre outil</h3><div class="rg-carte"><div class="rg-r"><span class="rg-t"><b>Documentation</b><small>Les adresses, les filtres et des exemples à copier.</small></span><a class="btn" href="${DOC}" target="_blank" rel="noopener">Ouvrir</a></div>
+      <div class="rg-r"><span class="rg-t"><b>Pour une IA</b><small>Toute la documentation en un clic, à coller dans ChatGPT ou Claude. Ta clé n'y est pas.</small></span><button type="button" class="btn" data-api="ia">Tout copier pour l'IA</button></div></div>
     <p class="rg-tout"><button type="button" class="vf-lien" data-api="supprimer">Supprimer la clé</button></p>`;
   if (z.dataset.h !== h) { z.innerHTML = h; z.dataset.h = h; }
 }
@@ -24,6 +25,7 @@ const FAIRE = {
   creer: async () => { const r = await send({ type: 'apiCreer' }); toast(r?.ok ? 'Ta clé est prête.' : esc(r?.error || 'Ça n\'a pas marché. Réessaie.')); },
   copier: () => copier(e.cle, 'Clé copiée. Garde-la pour toi.'),
   feuille: b => copier(formule(b.dataset.q), 'Formule copiée. Colle-la dans une case vide de Google Sheets.'),
+  ia: async () => { let t = ''; try { const r = await fetch(DOC + 'doc.md'); if (r.ok) t = await r.text(); } catch {} if (!t) return toast('La documentation ne se charge pas. Réessaie.'); await copier(t, 'Documentation copiée. Colle-la dans ton IA et dis-lui ce que tu veux faire.'); },
   envoyer: async () => { const r = await send({ type: 'apiEnvoyer' }); toast(r?.ok ? 'Tes données sont à jour.' : esc(r?.error || 'Ça n\'a pas marché. Réessaie.')); },
   supprimer: async () => {
     if (!await demander('Supprimer la clé ?', 'Les outils qui s\'en servent ne verront plus rien. La copie de tes données est effacée du serveur.', 'Supprimer', 'Annuler', true)) return;

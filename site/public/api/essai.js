@@ -13,3 +13,9 @@ $('#essai').onsubmit = async e => {
   catch { dire('Le serveur d\'ICE ne répond pas. Réessaie dans un instant.'); }
   b.disabled = false;
 };
+// La documentation entière en texte, avec une consigne prête pour une IA. La clé n'y est jamais.
+$('#copieIA').onclick = async e => {
+  const b = e.target; b.disabled = true;
+  try { const r = await fetch('/api/doc.md'); if (!r.ok) throw 0; await navigator.clipboard.writeText(await r.text()); b.textContent = 'Copié'; } catch { b.textContent = 'Pas copié, réessaie'; }
+  b.disabled = false; setTimeout(() => { b.textContent = 'Tout copier pour l\'IA'; }, 2000);
+};

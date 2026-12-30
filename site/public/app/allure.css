@@ -219,3 +219,4 @@ body.v7-avec-panneau .v7-toast,body:has(.dr-barre:not([hidden])) .v7-toast{botto
 .t-act{opacity:1;flex-wrap:wrap;row-gap:4px}.tq.doux{background:var(--surface-3);color:var(--txt-2)}
 @media(max-width:760px){.g-p,.g-plus{width:126px;height:166px}.ph-ia svg{display:none}.tb8 td.t-pub{display:block;grid-column:3/5;position:static;text-align:left;padding-top:8px!important}.g-h{flex-wrap:wrap}}
 @media(max-width:760px){#lotEtapes{flex-wrap:wrap;row-gap:2px;white-space:normal}}
+.dc-e{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.5}.dr-px .st-n{flex:none}.dr-px .st-n input{width:84px!important}
