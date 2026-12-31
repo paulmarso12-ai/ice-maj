@@ -75,6 +75,11 @@ Réduction possible si achat de plusieurs articles (lot).`,
   reponseAttente: false,
   reponseAttenteTexte: 'Bonne question ! Je vérifie et je vous réponds 🙂',
   // ---- v8 : relance quand une offre d'ICE (favori ou contre-offre) reste sans réponse. Éteinte par défaut. ----
+  // ---- v8.9.6 : « Demander plus de temps » (À envoyer) : 3 ou 5 jours ouvrés de plus, si l'acheteur accepte. ----
+  // prolongerAuto : la veille de la date limite, ICE fait la demande tout seul (une fois par vente). Éteinte par défaut.
+  prolongerAuto: false,
+  prolongerJours: 3,
+  prolongerMessage: 'Bonjour, j\'ai besoin d\'un peu plus de temps pour envoyer votre colis. Merci beaucoup pour votre patience !',
   relanceAuto: false,
   relanceHeures: 24,
   relanceTexte: `Hello {pseudo} 🙂 Je peux toujours vous le faire à {prix} € si ça vous tente !`,
