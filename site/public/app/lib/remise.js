@@ -125,6 +125,34 @@
     }
     return out;
   }
+  // v8.9.4 : chemin de catégorie d'une page d'annonce Vinted (fil d'Ariane), lu dans le HTML : marche dans un onglet comme dans le service.
+  // Balisage de Vinted fin 2026 : <a data-testid="breadcrumb" href="/catalog/2536-doudounes…"><span itemprop="title">Doudounes</span></a>.
+  // Le dernier lien « Marque + catégorie » (/brand/) n'est pas une catégorie. L'ancien balisage (itemprop="name") et le JSON-LD restent lus.
+  function iceFilAriane(html) {
+    const h = String(html || '');
+    const dec = s => String(s).replace(/<[^>]*>/g, '').replace(/&#x([0-9a-f]+);/gi, (_, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&#(\d+);/g, (_, x) => String.fromCodePoint(+x))
+      .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+    let noms = [], catalogId = 0;
+    for (const m of h.matchAll(/<a\b([^>]*\bdata-testid="breadcrumb"[^>]*)>([\s\S]*?)<\/a>/g)) {
+      const href = (m[1].match(/\bhref="([^"]*)"/) || [])[1] || '';
+      const id = Number((href.match(/\/catalog\/(\d+)/) || [])[1]) || 0;
+      if (!id || /\/brand\//.test(href)) continue;
+      const t = dec(m[2]); if (t) { noms.push(t); catalogId = id; }
+    }
+    if (!noms.length) { // ancien balisage (schema.org)
+      const i = h.search(/itemtype="[^"]*BreadcrumbList"/);
+      if (i >= 0) noms = [...h.slice(i, i + 6000).matchAll(/itemprop="name"[^>]*>([\s\S]*?)<\/(?:span|a|li|div)>/g)].map(m => dec(m[1])).filter(Boolean);
+    }
+    if (!noms.length) { // JSON-LD
+      for (const m of h.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)) {
+        try { const j = JSON.parse(m[1]); const b = [].concat(j['@graph'] || j).find(o => o && o['@type'] === 'BreadcrumbList'); if (b) { noms = (b.itemListElement || []).map(e => dec(e.name || e.item?.name || '')).filter(Boolean); break; } } catch {}
+      }
+    }
+    noms = noms.filter(n => !/^(accueil|vinted|home)$/i.test(n));
+    if (noms.length > 1 && noms.at(-1).endsWith(noms.at(-2))) noms.pop(); // « Marque + catégorie »
+    return { chemin: noms.join(' > ').slice(0, 200), catalogId: noms.length ? catalogId : 0 };
+  }
+  globalThis.iceFilAriane = iceFilAriane;
   globalThis.iceRemise = iceRemise; globalThis.iceFmtPrix = fmt; globalThis.icePiece = icePiece; globalThis.iceTailles = iceTailles;
   globalThis.iceCouleurs = iceCouleurs; globalThis.iceTaillesVoisines = iceTaillesVoisines;
   globalThis.iceBareme = iceBareme; globalThis.iceTypeArticle = iceTypeArticle; globalThis.iceJoursTexte = iceJoursTexte; globalThis.iceReglesTexte = iceReglesTexte;
