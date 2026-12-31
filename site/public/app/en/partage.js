@@ -31,7 +31,7 @@ export function lierPartage(z, id, apres, compte) {
     const p = parts(l, compte()).find(x => x.id === b.closest('[data-p]').dataset.p); if (!p) return;
     if (b.dataset.q === 'retirer') { if (p.verse && !await demander(`Remove ${p.nom}?`, 'The payments noted for them are erased too.', 'Remove', 'Back', true)) return; await majLot(id, { partage: l.partage.filter(x => x.id !== p.id), versements: (l.versements || []).filter(x => x.qui !== p.id) }); return apres(); }
     // Montant proposé : ce qui reste à verser. Il reste modifiable avant d'être noté.
-    const f = document.createElement('form'); f.className = 'bl-ve'; f.innerHTML = `<span class="saisie"><input inputmode="decimal" aria-label="Amount paid" value="${p.reste > 0 ? txt(p.reste) : ''}"> €</span><button type="submit" class="btn primary">Note</button>`; b.replaceWith(f); const i = f.querySelector('input'); i.focus(); i.select();
+    const f = document.createElement('form'); f.className = 'bl-ve'; f.innerHTML = `<span class="saisie"><input inputmode="decimal" aria-label="Amount paid" value="${p.reste > 0 ? txt(p.reste) : ''}"> €</span><button type="submit" class="btn primary">Enter</button>`; b.replaceWith(f); const i = f.querySelector('input'); i.focus(); i.select();
     f.onsubmit = async x => { x.preventDefault(); const m = nombre(i.value); if (!m) return i.select(); const n = lotParId(id); await majLot(id, { versements: [...(n.versements || []), { id: cle(), qui: p.id, nom: p.nom, t: Date.now(), m }] }); apres(); };
   });
 }

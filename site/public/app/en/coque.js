@@ -19,6 +19,7 @@ import { initMiseAJour } from './mise-a-jour.js';
 import { ouvrirAchats } from './achats.js';
 import { lotActuel } from './v7/etat.js';
 import { initPassage } from './passage.js';
+import { voirCredit } from './credit.js';
 import { initRecuperer } from './recuperer.js';
 import { initDressing, ouvrirDressing, ouvrirEnvoyer, auMoins } from './dressing.js';
 const depart = location.hash, site = window.iceSite, $ = s => document.querySelector(s);
@@ -51,6 +52,7 @@ const COMPTE = [
   ['reglages', 'Settings', () => COTE.reglages[0][1][0][3]()],
   ['journal', 'Activity', () => { section('journal')(); dessinerJournal(); }],
   ['recap', 'Recap', onglet('recap')],
+  ['credit', 'Google credit', voirCredit],
   ['guide', 'Help', onglet('guide')],
   ['theme', '', () => $('#themeBtn').click()],
 ];
@@ -212,7 +214,7 @@ function encadreInstaller() {
 
 export function lienCoupe(texte) {
   let b = $('#lienCoupe');
-  if (!b) { b = document.createElement('div'); b.id = 'lienCoupe'; b.setAttribute('role', 'alert'); b.innerHTML = '<span></span><button type="button" class="btn">Reload</button>'; b.querySelector('button').onclick = () => location.reload(); document.querySelector('header').after(b); }
+  if (!b) { b = document.createElement('div'); b.id = 'lienCoupe'; b.setAttribute('role', 'alert'); b.innerHTML = '<span></span><button type="button" class="btn">Top up</button>'; b.querySelector('button').onclick = () => location.reload(); document.querySelector('header').after(b); }
   b.querySelector('span').textContent = texte; document.body.classList.add('pret');
 }
 addEventListener('ice-lien', e => { if (e.detail.etat === 'revenu') return $('#lienCoupe')?.remove(); lienCoupe(e.detail.texte + (e.detail.etat === 'attente' ? '' : ' Reload the page.')); });

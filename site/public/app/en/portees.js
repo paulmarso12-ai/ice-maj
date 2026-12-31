@@ -51,8 +51,9 @@ async function retirerFile(id, garder = () => false) {
 export const voulu = i => !i.sansPhotoIA;
 // Au plus une photo du devant et une du dos par article, sans celles déjà faites
 function nbPhotos(i, mode) {
-  const X = C.ctx, orig = X.originauxDe(i), vues = orig.map(p => X.vueOf(i, p)), f = vues.indexOf('face'), d = vues.indexOf('dos');
-  return [f < 0 && d < 0 ? 0 : f, d].filter(k => orig[k] && !X.photos.some(x => x.from === orig[k].id && x.generated === mode)).length;
+  const X = C.ctx, orig = X.originauxDe(i); if (!orig.some(p => X.vueOf(i, p) || p.vueDoute)) return orig.slice(0, 2).filter(p => !X.photos.some(x => x.from === p.id && x.generated === mode)).length; // pas encore regardées
+  const vues = orig.map(p => X.vueOf(i, p)), f = vues.indexOf('face'), d = vues.indexOf('dos');
+  return [f < 0 && d < 0 && mode === 'ameliorer' ? 0 : f, d].filter(k => orig[k] && !X.photos.some(x => x.from === orig[k].id && x.generated === mode)).length;
 }
 // Choisir article par article. Renvoie false si la personne ferme sans valider.
 export function choisirArticles(id, v) {
@@ -88,7 +89,7 @@ export async function photosLot(id, mode) {
   for (const it of itemsDe(id).filter(i => aFaire(i) && voulu(i) && i.photoIds.length && !i.attenteGemini)) {
     await X.assurerVues?.(it).catch(() => {});
     const orig = X.originauxDe(it), vues = orig.map(p => X.vueOf(it, p)), devant = vues.indexOf('face'), dos = vues.indexOf('dos');
-    for (const [k, vue] of [[devant < 0 && dos < 0 ? 0 : devant, 'face'], [dos, 'dos']]) {
+    for (const [k, vue] of [[devant < 0 && dos < 0 && mode === 'ameliorer' ? 0 : devant, devant < 0 ? null : 'face'], [dos, 'dos']]) {
       const p = orig[k]; if (!p || X.photos.some(x => x.from === p.id && x.generated === mode)) continue;
       taches.push({ itemId: it.id, photoId: p.id, mode, vue, options: mode === 'ameliorer' ? S().imageOptions?.ameliorer || {} : {}, label: (it.fields.titre || it.apercu || 'Item') + (vue === 'dos' ? ' (back)' : ' (front)') });
     }

@@ -21,7 +21,7 @@ export async function rangerPhotosItem(it) {
   X().status('ICE range les photos (face, dos, étiquettes, détails)…');
   const { ordre, roles, rolesPhoto = [] } = await rangerPhotos(S(), ph.map(p => p.blob), t => X().status(t));
   // v7.4.1 : le rangement repère aussi le devant et le dos (repère Face / Dos sous les photos), sauf ce que tu as corrigé toi-même
-  for (let n = 0; n < ph.length; n++) { const v = vueDuRole(rolesPhoto[n]); if (!v || ph[n].generated || ph[n].vueSrc === 'main') continue; ph[n].vue = v; ph[n].vueSrc = 'ia'; ph[n].vueIndice = String(rolesPhoto[n]).slice(0, 60); await X().db.put('photos', ph[n]).catch(() => {}); }
+  for (let n = 0; n < ph.length; n++) { const v = vueDuRole(rolesPhoto[n]); if (!v || ph[n].vueV === 2 || ph[n].generated || ph[n].vueSrc === 'main') continue; ph[n].vue = v; ph[n].vueSrc = 'ia'; ph[n].vueIndice = String(rolesPhoto[n]).slice(0, 60); await X().db.put('photos', ph[n]).catch(() => {}); }
   const ids = ordre.map(n => ph[n].id); for (const id of it.photoIds) if (!ids.includes(id)) ids.push(id);
   it.photoIds = ids; if (S().rangerPhotos) rangerSelonOrdre(it); await X().db.put('items', it); X().status(''); X().render();
   toast(`Photos rangées : ${roles.slice(0, 4).join(', ')}${roles.length > 4 ? '…' : ''}`);

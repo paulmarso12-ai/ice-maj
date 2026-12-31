@@ -30,7 +30,7 @@ const db = { ...dbBrut, put: (store, obj) => store === 'items' ? putItemSur(obj)
 import { MAJ_URL, infoMaj, mettreAJour, versionActuelle, bilanRedemarrage, redemarrerIce, dossierRetenu } from './lib/maj.js';
 import { resize, preparerPhoto, vignettePhoto } from './lib/images.js';
 import { getSettings, saveSettings } from './lib/settings.js';
-import { ordreEnMasse, reformuler, groupPhotos, analyseItem, testKey, testGemini, listGeminiModels, editImage, IMAGE_PROMPTS, ETATS, verifierServeur, vuesPhotos, vueSimple, optionsPortee, creerPortee, phraseRates } from './lib/ai.js';
+import { ordreEnMasse, reformuler, groupPhotos, analyseItem, testKey, testGemini, listGeminiModels, editImage, IMAGE_PROMPTS, ETATS, verifierServeur, vuesPhotos, vueSimple, optionsPortee, creerPortee, phraseRates, erreurGenre, vueVerifiee } from './lib/ai.js';
 import { modeIA, iaPrete, urlServeur, etatServeur, photosIADispo, TEXTE_PREMIUM } from './lib/serveur.js';
 import { recevoirTel, photosTelRecues, oublierTelRecues } from './lib/telephone.js'; // v7.5 : photos du téléphone
 import { questions, aTrancher } from './lib/questions.js'; // v7.8
@@ -497,22 +497,21 @@ function ensurePorteeMention(item) {
   if (!has && d.includes(PORTEE_MENTION)) item.fields.description = d.replace('\n' + PORTEE_MENTION, '').replace(PORTEE_MENTION, '');
 }
 // v7.4.1 : le côté reconnu par ICE (poches, braguette, boutons…) ou choisi par toi passe avant l'ordre des photos.
-// Sans cette info : 1re photo d'origine = face, 2e = dos, les suivantes = détails (étiquettes, défauts…)
+// Sans cette info : null, la photo est « À vérifier » (avant : 1re photo = face, 2e = dos, d'où des photos de devant prises pour le dos)
 const originauxDe = item => photosOf(item).map(x => x.generated && x.from ? photoParId(x.from) || x : x).filter(x => x && !x.generated);
 function vueDevinee(item, p) {
   const ref = p.generated && p.from ? p.from : p.id;
-  const i = originauxDe(item).findIndex(x => x.id === ref);
-  return i === 0 ? 'face' : i === 1 ? 'dos' : i > 1 ? 'detail' : 'face';
+  const o = photoParId(ref) || p; return o.vue ? vueSimple(o.vue) : null; // v8.9.5 : plus jamais d'après l'ordre des photos
 }
 function vueOf(item, p) {
   const ref = p.generated && p.from ? photoParId(p.from) || p : p;
-  return vueSimple(ref.vue) || vueDevinee(item, p);
+  return vueVerifiee(ref) ? vueSimple(ref.vue) : null; // v8.9.5 : pas vérifié = pas sûr (null), jamais deviné
 }
 // Demande à l'IA de reconnaître le devant et le dos des photos d'origine qui ne le sont pas encore (une seule demande par article, environ un dixième de centime)
 const vuesEnCours = new Map();
 function assurerVues(item) {
   const orig = originauxDe(item).slice(0, 12);
-  if (!orig.length || orig.every(x => x.vue)) return Promise.resolve(false);
+  if (!orig.length || orig.every(vueVerifiee)) return Promise.resolve(false);
   if (modeIA(settings) === 'aucune') return Promise.resolve(false);
   if (vuesEnCours.has(item.id)) return vuesEnCours.get(item.id);
   const pr = (async () => {
@@ -521,7 +520,9 @@ function assurerVues(item) {
     for (let k = 0; k < orig.length; k++) {
       const x = orig[k], v = r[k];
       if (!v || x.vueSrc === 'main') continue;
-      x.vue = v.vue; x.vueSrc = 'ia'; x.vueIndice = v.indice; await db.put('photos', x); n++;
+      if (['sku', 'pliee', 'mesures'].includes(x.vue)) { x.vueV = 2; await db.put('photos', x); continue; }
+      if (v.doute) { delete x.vue; x.vueDoute = true; } else { x.vue = v.vue; delete x.vueDoute; }
+      x.vueV = 2; x.vueSrc = 'ia'; x.vueIndice = v.indice; await db.put('photos', x); n++;
     }
     return n > 0;
   })().finally(() => vuesEnCours.delete(item.id));
@@ -532,15 +533,16 @@ function assurerVues(item) {
 const VUE_LIB = { face: 'Face', dos: 'Dos', detail: 'Détail' };
 function vueChip(p, devine) {
   if (!p || p.generated) return '';
-  const v = vueSimple(p.vue) || devine; if (!v) return '';
+  const v = vueSimple(p.vue) || devine;
+  if (!v) return `<button type="button" class="vue-c devine" data-vue-pid="${escH(p.id)}" data-vue-v="" title="ICE n'est pas sûr. Clique : une fois pour le devant, deux fois pour le dos, trois fois pour un détail.">À vérifier</button>`;
   const quoi = v === 'face' ? 'le devant' : v === 'dos' ? 'le dos' : 'un détail (étiquette, défaut…)';
   const t = !p.vue ? `Pas encore vérifié par ICE (d'après l'ordre des photos : ${quoi}). Clique pour changer.` : p.vueSrc === 'main' ? `Tu as choisi : ${quoi}. Clique pour changer.` : `ICE voit ${quoi}${p.vueIndice ? ' (' + p.vueIndice + ')' : ''}. Clique pour changer.`;
-  return `<button type="button" class="vue-c v-${v}${p.vue ? '' : ' devine'}" data-vue-pid="${escH(p.id)}" data-vue-v="${v}" title="${escH(t)}">${VUE_LIB[v]}${p.vue ? '' : ' ?'}</button>`;
+  return `<button type="button" class="vue-c v-${v}${vueVerifiee(p) ? '' : ' devine'}" data-vue-pid="${escH(p.id)}" data-vue-v="${v}" title="${escH(t)}">${VUE_LIB[v]}${vueVerifiee(p) ? '' : ' ?'}</button>`;
 }
 async function changerVue(pid, depuis) {
   const p = photoParId(pid); if (!p) return null;
-  const ordre = ['face', 'dos', 'detail'], v = vueSimple(p.vue) || depuis || 'face';
-  p.vue = ordre[(ordre.indexOf(v) + 1) % 3]; p.vueSrc = 'main'; delete p.vueIndice;
+  const ordre = ['face', 'dos', 'detail'], v = vueSimple(p.vue) || depuis || '';
+  p.vue = ordre[(ordre.indexOf(v) + 1) % 3]; p.vueSrc = 'main'; delete p.vueIndice; delete p.vueDoute;
   await db.put('photos', p); return p;
 }
 document.addEventListener('click', e => {
@@ -587,7 +589,8 @@ async function photoTool(tool, p, el, pret) {
   }
   el.classList.add('busy');
   try {
-    if (!(p.generated && p.from ? photoParId(p.from) || p : p).vue) { // v7.4.1 : devant ou dos ? ICE regarde les poches, la braguette, les boutons…
+    if (tool === 'portee' && optionsPortee(settings, item).inconnu) throw erreurGenre();
+    if (!vueVerifiee(p.generated && p.from ? photoParId(p.from) || p : p)) { // v7.4.1 : devant ou dos ? ICE regarde les poches, la braguette, les boutons…
       status('ICE regarde si la photo montre le devant ou le dos…');
       await assurerVues(item).catch(() => {});
     }

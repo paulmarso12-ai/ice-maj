@@ -16,6 +16,7 @@ import { ouvrirPublication } from './v7/publier.js';
 import { rendreBallots, aDesBallots } from './ballots.js';
 import { excel } from './tableur.js';
 import { remettreEnLigne, enReserve, dejaRelance } from './relancer.js';
+import { aFaireCredit, voirCredit, initCredit } from './credit.js';
 import { oubliees, lireOubliees, bandeauOubliees, voirOubliees } from './oubliees.js';
 export { cout };
 const $ = s => document.querySelector(s), J = 864e5;
@@ -99,7 +100,7 @@ function aFaire(attente) {
   for (const x of colisAilleurs()) out.push([1, plur(x.n, 'colis', 'colis') + ' à envoyer' + sur(x.mid), 'Voir', 'envoyer']);
   if (annulees().length) out.push([1, plur(annulees().length, 'vente annulée', 'ventes annulées'), 'Voir', 'annulees']);
   if (oubliees().length) out.push([1, plur(oubliees().length, 'vente Vinted n\'est pas dans ICE', 'ventes Vinted ne sont pas dans ICE'), 'Ajouter', 'oubliees']);
-  out.push(...aFaireAilleurs());
+  out.push(...aFaireAilleurs(), ...aFaireCredit());
   if (tot('trancher')) out.push([tot('trancher'), plur(tot('trancher'), 'annonce') + ' à vérifier', 'Vérifier', 'lot:' + plus('trancher')]);
   if (tot('prete')) out.push([tot('prete'), plur(tot('prete'), 'annonce prête', 'annonces prêtes') + ' à publier', 'Publier', 'lot:' + plus('prete')]);
   if (sc) out.push([sc, plur(sc, 'vente') + ' sans prix d\'achat', 'Remplir', 'couts']);
@@ -302,7 +303,7 @@ export function dessinerArgent() { if (!$('#tab-suivi').hidden) C.ctx.renderSuiv
 const relu = async () => { await C.ctx.load(); dessinerArgent(); };
 const ALLER = { retirer, but: () => { const v = modal({ titre: 'Objectif du mois', classe: 'petite', corps: `<div class="vt-f"><label>Je veux vendre <span class="saisie"><input id="obN" inputmode="decimal" value="${Number(S().objectifMois) || ''}"> €</span></label></div>`, pied: '<button type="button" class="btn primary" id="obO">Enregistrer</button>' }); const e = v.$('#obN'), f = async () => { await sauver({ objectifMois: num(e.value) || 0 }); v.fermer(); dessinerArgent(); }; e.focus(); e.select(); e.onkeydown = x => { if (x.key === 'Enter') f(); }; v.$('#obO').onclick = f; },
   offres: () => { $('#menuSite [data-m="messages"]').click(); $('#cote [data-c="discussions"]')?.click(); montrerFiltre('offres'); }, arepondre: () => { ALLER.offres(); montrerFiltre('repondre'); },
-  ailleurs: () => retirerAilleurs(relu), double: () => voirDoubles(relu), doute: () => choisirDoute(relu), annulees: voirAnnulees, oubliees: () => voirOubliees(relu), couts: remplirCouts, envoyer: () => { voirColis('envoyer'); $('#menuSite [data-m="envoyer"]').click(); }, colisroute: () => { $('#menuSite [data-m="envoyer"]').click(); voirColis('route'); }, colisachats: () => { $('#menuSite [data-m="envoyer"]').click(); voirColis('achats'); }, messages: () => { $('#menuSite [data-m="messages"]').click(); $('#cote [data-c="rgPourToi"]').click(); }, ventes: () => $('#menuSite [data-m="suivi"]').click(), recap: () => $('#popCompte [data-m="recap"]').click(), suite: () => { montre += 60; rendreListe(); }, exporter, journal: () => $('#popCompte [data-m="journal"]').click(),
+  ailleurs: () => retirerAilleurs(relu), double: () => voirDoubles(relu), doute: () => choisirDoute(relu), annulees: voirAnnulees, oubliees: () => voirOubliees(relu), credit: voirCredit, couts: remplirCouts, envoyer: () => { voirColis('envoyer'); $('#menuSite [data-m="envoyer"]').click(); }, colisroute: () => { $('#menuSite [data-m="envoyer"]').click(); voirColis('route'); }, colisachats: () => { $('#menuSite [data-m="envoyer"]').click(); voirColis('achats'); }, messages: () => { $('#menuSite [data-m="messages"]').click(); $('#cote [data-c="rgPourToi"]').click(); }, ventes: () => $('#menuSite [data-m="suivi"]').click(), recap: () => $('#popCompte [data-m="recap"]').click(), suite: () => { montre += 60; rendreListe(); }, exporter, journal: () => $('#popCompte [data-m="journal"]').click(),
   repost: () => { $('#popCompte [data-m="reglages"]').click(); $('#cote [data-c="rgRepost"]').click(); } };
 export function initArgent() {
   setTimeout(() => lireAilleurs().then(l => l.length && dessinerArgent()), 1200);
@@ -322,6 +323,7 @@ export function initArgent() {
   const h = C.ctx.hooks, avant = h.afterRender; h.afterRender = (...a) => { avant?.(...a); setTimeout(dessinerArgent); };
   chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && (ch.msgQ || ch.queue)) rendreAccueil().catch(() => {}); });
   addEventListener('ice-comptes', dessinerArgent);
+  initCredit(); addEventListener('ice-credit', dessinerArgent);
   addEventListener('ice-oubliees', () => lireOubliees().then(x => x && dessinerArgent()));
   let l = innerWidth; addEventListener('resize', () => { if (innerWidth !== l) { l = innerWidth; rendreAccueil(); } });
 }

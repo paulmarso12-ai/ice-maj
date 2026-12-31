@@ -306,9 +306,17 @@ const JEUNE = /\b(streetwear|skate|y2k|vintage|90s|annees 90|annees 2000|crop|cr
 const MUR = /\b(tailleur|cachemire|mocassins?|a pinces|chemisier|twin-?set|cyrillus|damart|daxon|barbour|faconnable|caroll|breal|christine laure|blancheporte|devred|brice)\b/;
 const SANS_PERSONNE = /\b(lingerie|soutien-?gorge|culottes?|strings?|boxers?|calecons?|slips?|maillots? de bain|bikinis?|nuisettes?|bodys?)\b/;
 
+// v8.9.5 : homme, femme ou enfant répondu pour le lot de l'article (lots[].q.genres). '' = pas répondu, ou plusieurs genres dans le lot.
+export function genreDuLot(st = {}, item = {}) {
+  const id = item?.lotId || (item?.origine === 'vinted' ? 'vinted' : 'lot1'), l = (st?.lots || []).find(x => x.id === id);
+  const q = l ? (l.id === st.lotCourant ? { ...(l.q || {}), ...(st.lotQ || {}) } : l.q || {}) : id === 'lot1' && !st?.lots?.length ? st?.lotQ || {} : {};
+  const g = (q.genres || []).filter(x => ['homme', 'femme', 'enfant'].includes(x));
+  return g.length === 1 ? g[0] : '';
+}
 // Proposition d'après la fiche (item.fields) : { personne, carrure, age, enfant, raison, hauteur, coupe, type, taille }.
 // Taille vide : carrure moyenne, adulte.
-export function proposerPortee(f = {}) {
+// lot : genre répondu pour le lot (genreDuLot), il passe avant la fiche. Genre inconnu : inconnu = true et personne = null, donc aucune photo portée.
+export function proposerPortee(f = {}, lot = '') {
   const cat = sansAcc(f.categorie), g = sansAcc(f.genre), titre = sansAcc(f.titre);
   const [t1, t2] = [String(f.taille_fr || '').trim(), String(f.taille || '').trim()];
   const tailleTxt = !t1 || sansAcc(t2).includes(sansAcc(t1)) ? t2 : !t2 || sansAcc(t1).includes(sansAcc(t2)) ? t1 : `${t1} / ${t2}`; // sans doublon
@@ -316,16 +324,18 @@ export function proposerPortee(f = {}) {
   const tout = `${cat} ${titre} ${sansAcc(f.marque)} ${sansAcc(String(f.description || '').slice(0, 400))}`;
   const type = typeDe(`${cat.split('>').slice(1).join(' ')} ${titre}`);
   const adulte = /^\s*(femmes?|hommes?)\b/.test(cat);
-  const enfant = !adulte && (/^\s*enfants?\b/.test(cat) || /enfant|bebe|fille|garcon/.test(g)
+  const enfant = lot === 'enfant' || !adulte && (/^\s*enfants?\b/.test(cat) || /enfant|bebe|fille|garcon/.test(g)
     || /\b\d{1,2}\s*(ANS|MOIS)\b/.test(T) || /\b(5\d|[6-9]\d|1[0-7]\d)\s*CM\b/.test(T) || /\b(enfants?|bebes?|junior|kids?)\b/.test(titre));
   const sansPersonne = SANS_PERSONNE.test(`${cat} ${titre}`);
   if (enfant || sansPersonne) return { personne: null, carrure: null, age: null, enfant, sansPersonne: !enfant && sansPersonne, raison: enfant ? 'vêtement d\'enfant' : 'sous-vêtement ou maillot', type, taille: tailleTxt };
   // homme ou femme
-  let personne = 'femme', rp = '';
-  if (/^\s*femmes?\b/.test(cat) || /\bfemmes?\b|\bwom[ae]n\b/.test(g)) [personne, rp] = ['femme', 'rayon femme'];
+  const tH = /\bhommes?\b/.test(titre), tF = /\bfemmes?\b/.test(titre);
+  let personne = null, rp = '';
+  if (lot === 'homme' || lot === 'femme') [personne, rp] = [lot, 'lot ' + lot];
+  else if (/^\s*femmes?\b/.test(cat) || /\bfemmes?\b|\bwom[ae]n\b/.test(g)) [personne, rp] = ['femme', 'rayon femme'];
   else if (/^\s*hommes?\b/.test(cat) || /\bhommes?\b|\bm[ae]n\b/.test(g)) [personne, rp] = ['homme', 'rayon homme'];
   else if (/mixte|unisexe|unisex/.test(`${g} ${titre}`)) personne = graine(f.titre) % 2 ? 'homme' : 'femme';
-  else if (/\bhommes?\b/.test(titre)) [personne, rp] = ['homme', 'article homme'];
+  else if (tH !== tF) [personne, rp] = tH ? ['homme', 'article homme'] : ['femme', 'article femme'];
   // carrure d'après la taille
   let carrure = 'moyenne', rc = '', m;
   if ((m = T.match(/\bW\s?(\d{2})\b/))) { const w = +m[1]; carrure = personne === 'homme' ? (w <= 29 ? 'mince' : w <= 34 ? 'moyenne' : 'large') : (w <= 27 ? 'mince' : w <= 31 ? 'moyenne' : 'large'); rc = 'taille W' + w; }
@@ -341,16 +351,17 @@ export function proposerPortee(f = {}) {
   const age = MUR.test(tout) ? 'mur' : JEUNE.test(tout) ? 'jeune' : 'adulte';
   const coupe = /\b(slim|skinny|ajustee?s?|moulante?s?|cigarette|fitted)\b/.test(`${cat} ${titre}`) ? 'ajuste'
     : /\b(oversized?|amples?|baggy|loose|wide|palazzo|mom|boyfriend|relaxed|larges?)\b/.test(`${cat} ${titre}`.replace(/taille large/g, '')) ? 'ample' : '';
-  return { personne, carrure, age, enfant: false, raison: rc || rp || 'taille non indiquée', raisons: { personne: rp, carrure: rc }, hauteur, coupe, type, taille: tailleTxt };
+  return { personne, inconnu: !personne, carrure, age, enfant: false, raison: !personne ? 'homme ou femme : pas indiqué' : rc || rp || 'taille non indiquée', raisons: { personne: rp, carrure: rc }, hauteur, coupe, type, taille: tailleTxt };
 }
 
 // Options d'une photo portée : la proposition, puis les choix gardés sur l'annonce (item.portee), puis le fond retenu
 // (settings.imageOptions.portee). extra : choix de la fenêtre pas encore écrits sur l'annonce (facultatif).
 export function optionsPortee(settings = {}, item = {}, extra = {}) {
-  const prop = proposerPortee(item?.fields || {});
-  const choix = item?.portee || {}, g = settings?.imageOptions?.portee || {};
+  const choix = item?.portee || {}, qui = extra?.personne ?? choix.personne;
+  const prop = proposerPortee(item?.fields || {}, CHOIX_PORTEE.personne[qui] && genreDuLot(settings, item) !== 'enfant' ? qui : genreDuLot(settings, item)), g = settings?.imageOptions?.portee || {};
   const o = { ...prop, graine: item?.id || item?.fields?.titre || '', perso: extra?.perso ?? g.perso ?? '' };
   if (!prop.enfant && !prop.sansPersonne) for (const k of ['personne', 'carrure', 'age']) { const v = extra?.[k] ?? choix[k]; if (CHOIX_PORTEE[k][v]) o[k] = v; }
+  o.inconnu = !o.enfant && !o.sansPersonne && !o.personne;
   const d = extra?.decor ?? g.decor;
   o.decor = decorChoisi(d);
   o.decorAncien = DECORS[d] && !CHOIX_PORTEE.decor[d] && d !== 'interieur' ? d : ''; // ancien décor choisi exprès : son texte reste
@@ -377,7 +388,7 @@ const lettreNorm = l => ({ '2XL': 'XXL', '3XL': 'XXXL', '4XL': 'XXXL' }[l] || l)
 export function estimerMesures(f = {}, autres = {}) {
   // v8.7.2 : sans titre ni catégorie, ICE ne sait pas quel vêtement c'est : pas d'estimation (avant, un pantalon sans fiche passait pour un haut de femme)
   if (!String(f.titre || '').trim() && !String(f.categorie || '').trim()) return null;
-  const prop = proposerPortee(f);
+  const prop = proposerPortee(f, autres.genreLot || '');
   if (prop.enfant || prop.sansPersonne || prop.type === 'robe') return null;
   const T = sansAcc([f.taille_fr, f.taille, autres.taille].filter(Boolean).join(' / ')).toUpperCase();
   const homme = prop.personne === 'homme', mots = sansAcc(`${f.categorie || ''} ${f.titre || ''}`);
@@ -430,8 +441,8 @@ export const demandeMesureExacte = t => /\bexact|\bpr[ée]cis|\bau (?:cm|centim[
 
 const AGE_TXT = { jeune: 'jeune adulte d\'une vingtaine d\'années', adulte: 'adulte d\'environ 30 à 40 ans', mur: 'adulte d\'une cinquantaine d\'années' };
 const CARRURE_TXT = {
-  femme: { mince: 'mince, à la silhouette fine', moyenne: 'à la silhouette moyenne, ni mince ni ronde', large: 'ronde, aux formes généreuses, qui porte une grande taille' },
-  homme: { mince: 'mince, à la carrure fine', moyenne: 'de carrure moyenne', large: 'corpulent, à la carrure large, qui porte une grande taille' },
+  femme: { mince: 'mince, à la silhouette fine', moyenne: 'à la silhouette moyenne, ni mince ni ronde', large: 'grande et solide, aux épaules et aux hanches un peu larges, au ventre plat, sans rondeurs marquées' },
+  homme: { mince: 'mince, à la carrure fine', moyenne: 'de carrure moyenne', large: 'grand et solide, aux épaules larges, au ventre plat, sans embonpoint' },
 };
 const HAUTEUR_TXT = { femme: { petite: 'plutôt petite (environ 1,60 m)', grande: 'grande (environ 1,75 m)', 'tres grande': 'très grande (environ 1,80 m)' }, homme: { petite: 'plutôt petit (environ 1,68 m)', grande: 'grand (environ 1,85 m)', 'tres grande': 'très grand (environ 1,92 m)' } };
 const TEINTS = ['peau claire', 'peau claire avec des taches de rousseur', 'peau mate', 'peau olive', 'peau brun clair', 'peau foncée'];
@@ -461,13 +472,17 @@ function optionsAnciennes(genre, o = {}) {
   return { ...base, ...(/femme|homme/.test(p) ? { personne: p } : {}), decor: decorChoisi(o.decor), decorAncien: DECORS[o.decor] && o.decor !== 'interieur' ? o.decor : '', decorTexte: o.decorTexte, perso: o.perso, graine: o.graine || String(Date.now()) };
 }
 
+// v8.9.5 : sans genre connu, ou sans savoir si on voit le devant ou le dos, ICE ne devine plus
+export const erreurGenre = () => Object.assign(new Error('Homme ou femme ? ICE ne le sait pas pour cet article. Choisis-le, puis relance la photo portée.'), { code: 'genre' });
+export const erreurVue = () => Object.assign(new Error('Devant ou dos ? ICE n\'est pas sûr pour cette photo. Clique sur « À vérifier » sous la photo, puis relance.'), { code: 'vue' });
 export const IMAGE_PROMPTS = {
-  ameliorer: (genre, vue = 'face', o = {}) => `Retouche fidèle de cette photo de vêtement d'occasion pour une annonce Vinted. ${VUE_AMELIORER[vue] || VUE_AMELIORER.face} ${DEFROISSE} Remplace l'arrière-plan par ${(FONDS[o.fond] || FONDS.interieur).txt}. Le fond doit être NET, pas flou, pas de bokeh${o.fond === 'studio' ? '' : ', pas de décor de studio'}. Lumière naturelle douce de fenêtre, ombres légères, vêtement entier, centré et bien droit, cadrage vertical 3:4.${o.perso ? ' Demande du vendeur : ' + o.perso + '.' : ''} ${FIDELITE}`,
+  ameliorer: (genre, vue = 'face', o = {}) => `Retouche fidèle de cette photo de vêtement d'occasion pour une annonce Vinted. ${VUE_AMELIORER[vue] || VUE_AMELIORER.detail} ${DEFROISSE} Remplace l'arrière-plan par ${(FONDS[o.fond] || FONDS.interieur).txt}. Le fond doit être NET, pas flou, pas de bokeh${o.fond === 'studio' ? '' : ', pas de décor de studio'}. Lumière naturelle douce de fenêtre, ombres légères, vêtement entier, centré et bien droit, cadrage vertical 3:4.${o.perso ? ' Demande du vendeur : ' + o.perso + '.' : ''} ${FIDELITE}`,
   // v8.3.2 : vêtement d'enfant, sous-vêtement ou maillot : jamais de personne, le vêtement sur un cintre
   cintre: (genre, vue = 'face', o = {}) => `Photo réaliste de CE vêtement exact, sans aucune personne, suspendu sur un cintre en bois (avec des pinces pour un bas), accroché devant ${decorTxt(o)}. ${VUE_AMELIORER[vue] || VUE_AMELIORER.face} ${DEFROISSE} Le fond doit être NET, pas flou, pas de bokeh, pas de studio. Lumière naturelle douce de fenêtre, ombres légères, vêtement entier, centré et bien droit, cadrage vertical 3:4. ${lieuAutre(o)} ${FIDELITE}`.replace(/\s{2,}/g, ' '),
   portee: (genre, vue = 'face', o = {}) => {
     const p = CHOIX_PORTEE.personne[o.personne] || o.enfant || o.sansPersonne ? o : optionsAnciennes(genre, o);
     if (p.enfant || p.sansPersonne) return IMAGE_PROMPTS.cintre(genre, vue, p);
+    if (!CHOIX_PORTEE.personne[p.personne]) throw erreurGenre();
     const qui = p.personne === 'homme' ? 'un homme' : 'une femme', h = graine(p.graine), sexe = p.personne === 'homme' ? 'homme' : 'femme';
     const carrure = CARRURE_TXT[sexe][p.carrure] || CARRURE_TXT[sexe].moyenne, taille = HAUTEUR_TXT[sexe][p.hauteur];
     const cheveux = parmi(p.age === 'mur' ? CHEVEUX[sexe + 'Mur'] : CHEVEUX[sexe], h, 1), teint = parmi(TEINTS, h, 2);
@@ -491,7 +506,7 @@ async function pickImageModel(key, preferred) {
 // v8.7 : chaque photo portée est regardée avant d'être gardée (une demande de texte, bien moins chère qu'une photo).
 // L'IA DÉCRIT d'abord (haut, chaussure gauche, chaussure droite), puis juge : en vrai ou faux direct, elle laissait passer un torse nu (essai du 29/12).
 const T_ = { type: 'string' }, B_ = { type: 'boolean' };
-const CONTROLE_PROPS = { haut: T_, bas: T_, chaussure_gauche: T_, chaussure_droite: T_, chaussures_pareilles: B_, yeux_visibles: B_, corps_normal: B_, details_1: T_, details_2: T_, meme_vetement: B_, froissures: { type: 'string', enum: ['aucune', 'légères', 'fortes'] } };
+const CONTROLE_PROPS = { haut: T_, bas: T_, chaussure_gauche: T_, chaussure_droite: T_, chaussures_pareilles: B_, yeux_visibles: B_, corps_normal: B_, personne: { type: 'string', enum: ['homme', 'femme', 'aucune', 'pas clair'] }, carrure: { type: 'string', enum: ['mince', 'moyenne', 'large', 'forte', 'pas clair'] }, indices_cote_1: T_, cote_1: { type: 'string', enum: ['devant', 'dos', 'pas clair'] }, indices_cote_2: T_, cote_2: { type: 'string', enum: ['devant', 'dos', 'pas clair'] }, details_1: T_, details_2: T_, meme_vetement: B_, froissures: { type: 'string', enum: ['aucune', 'légères', 'fortes'] } };
 const CONTROLE_SCHEMA = { type: 'object', properties: CONTROLE_PROPS, required: Object.keys(CONTROLE_PROPS), additionalProperties: false };
 export const RATES_PORTEE = {
   torse_ou_dos_nu: ['la personne est torse nu', 'le torse et le dos doivent être entièrement couverts par un haut'],
@@ -499,11 +514,14 @@ export const RATES_PORTEE = {
   chaussures_differentes: ['les deux chaussures sont différentes', 'les deux chaussures doivent être exactement identiques'],
   yeux_visibles: ['le visage se voit', 'le haut du visage doit rester hors du cadre'],
   corps_anormal: ['le corps est déformé', 'le corps doit être naturel : deux bras, deux jambes, deux mains'],
+  mauvaise_personne: ['ce n\'est pas la bonne personne (homme ou femme)', 'la personne doit être exactement celle demandée, homme ou femme'],
+  mauvaise_carrure: ['la carrure ne va pas avec la taille', 'la personne doit avoir la carrure demandée, au ventre plat, sans embonpoint'],
+  mauvais_cote: ['le devant et le dos sont mélangés', 'la photo doit montrer le même côté du vêtement que la photo d\'origine'],
   tres_froisse: ['le vêtement est froissé', 'le vêtement doit être lisse et repassé'],
   autre_vetement: ['le vêtement n\'est plus le même', 'le vêtement doit être exactement celui de la photo d\'origine (couleur, coupe, poches, boutons, ceinture)'],
 };
 // Ce que l'IA a décrit → la liste des défauts graves ([] = bonne photo)
-export function ratesPortee(d, { sansPersonne = false, robe = false } = {}) {
+export function ratesPortee(d, { sansPersonne = false, robe = false, personne: voulue = '', carrure = '', vue: cote = '' } = {}) {
   const nu = t => /\b(peau|nue?s?|torse nu)\b/.test(sansAcc(t)), personne = !/aucune personne/.test(sansAcc(d.haut)), vue = t => !!String(t || '').trim() && !/pas visible|aucune/.test(sansAcc(t));
   const l = [];
   if (sansPersonne) { if (personne && (nu(d.haut) || nu(d.bas))) l.push('corps_anormal'); }
@@ -513,7 +531,11 @@ export function ratesPortee(d, { sansPersonne = false, robe = false } = {}) {
     if (d.chaussures_pareilles === false && vue(d.chaussure_gauche) && vue(d.chaussure_droite)) l.push('chaussures_differentes');
     if (d.yeux_visibles === true) l.push('yeux_visibles');
     if (d.corps_normal === false) l.push('corps_anormal');
+    if (voulue && d.personne && d.personne !== 'pas clair' && d.personne !== voulue) l.push('mauvaise_personne');
+    if (d.carrure === 'forte' || (d.carrure === 'large' && carrure === 'mince') || (d.carrure === 'mince' && carrure === 'large')) l.push('mauvaise_carrure');
   }
+  const attendu = { face: 'devant', dos: 'dos' }[cote], net = x => x === 'devant' || x === 'dos';
+  if ((attendu && net(d.cote_2) && d.cote_2 !== attendu) || (net(d.cote_1) && net(d.cote_2) && d.cote_1 !== d.cote_2) || (attendu && net(d.cote_1) && d.cote_1 !== attendu)) l.push('mauvais_cote');
   if (d.froissures === 'fortes') l.push('tres_froisse');
   if (d.meme_vetement === false) l.push('autre_vetement');
   return l;
@@ -532,6 +554,10 @@ export async function controlerPortee(settings, avant, apres, opts = {}) {
 - chaussures_pareilles : vrai si ces deux chaussures forment une paire (même couleur, même modèle).
 - yeux_visibles : vrai si on voit les yeux.
 - corps_normal : vrai si le corps est naturel (deux bras, deux jambes, rien de déformé).
+- personne : la personne de la photo 2 est un « homme » ou une « femme » (mains, épaules, hanches, cheveux, poitrine), « aucune », ou « pas clair » si rien ne permet de le dire.
+- carrure : silhouette de la personne de la photo 2 : « mince », « moyenne », « large » (épaules larges, ventre plat), « forte » (ventre ou formes rondes bien visibles), ou « pas clair ».
+- indices_cote_1 et cote_1 : ce qui montre le devant ou le dos du vêtement sur la photo 1 (braguette, boutons, fermeture, poches plaquées, encolure), puis le côté visible. « pas clair » si tu hésites.
+- indices_cote_2 et cote_2 : la même chose pour la photo 2.
 - details_1 : poches, fermeture, ceinture et boutons visibles sur le vêtement de la photo 1, avec leur nombre et leur côté.
 - details_2 : les mêmes choses sur la photo 2.
 - meme_vetement : vrai si c'est le même vêtement, même mieux éclairé ou repassé. Faux si le type, la couleur, le nombre de poches, la ceinture ou la fermeture ont changé.
@@ -544,7 +570,9 @@ export async function controlerPortee(settings, avant, apres, opts = {}) {
 export const phraseRates = l => (l || []).map(k => RATES_PORTEE[k]?.[0]).filter(Boolean).join(', ');
 // Photo portée contrôlée : refaite UNE fois si elle est ratée (jamais plus : chaque photo se paie). « rates » dit ce qui ne va toujours pas.
 export async function creerPortee(settings, blob, { genre, vue, options = {}, onEtape } = {}) {
-  const sansPersonne = !!(options.enfant || options.sansPersonne), voir = r => controlerPortee(settings, blob, r.blob, { sansPersonne, robe: options.type === 'robe' });
+  if (!options.enfant && !options.sansPersonne && !CHOIX_PORTEE.personne[options.personne]) throw erreurGenre();
+  if (!vue) throw erreurVue();
+  const sansPersonne = !!(options.enfant || options.sansPersonne), voir1 = r => controlerPortee(settings, blob, r.blob, { sansPersonne, robe: options.type === 'robe', personne: options.personne, carrure: options.carrure, vue }), voir = async r => await voir1(r) || await voir1(r);
   const un = await editImage(settings, blob, 'portee', { genre, vue, options }), r1 = await voir(un);
   if (!r1?.length) return { ...un, rates: [], controle: !!r1, essais: 1 };
   onEtape?.('refaire', r1);
@@ -554,6 +582,34 @@ export async function creerPortee(settings, blob, { genre, vue, options = {}, on
   return r2.length > r1.length ? { ...un, rates: r1, controle: true, essais: 2 } : { ...deux, rates: r2, controle: true, essais: 2 };
 }
 
+const AMEL_PROPS = { fond_2: T_, montage: B_, cote_1: { type: 'string', enum: ['devant', 'dos', 'pas clair'] }, cote_2: { type: 'string', enum: ['devant', 'dos', 'pas clair'] }, personne_1: { type: 'string', enum: ['homme', 'femme', 'aucune', 'pas clair'] }, personne_2: { type: 'string', enum: ['homme', 'femme', 'aucune', 'pas clair'] }, details_1: T_, details_2: T_, meme_vetement: B_ };
+const AMEL_SCHEMA = { type: 'object', properties: AMEL_PROPS, required: Object.keys(AMEL_PROPS), additionalProperties: false };
+export const RATES_AMELIOREE = { montage: 'le fond est un montage raté', cote: 'le devant et le dos sont mélangés', personne: 'la personne a changé', vetement: 'le vêtement n\'est plus le même' };
+export function ratesAmelioree(d) {
+  const l = [], net = x => x && x !== 'pas clair';
+  if (d.montage === true) l.push('montage');
+  if (net(d.cote_1) && net(d.cote_2) && d.cote_1 !== d.cote_2) l.push('cote');
+  if (net(d.personne_1) && net(d.personne_2) && d.personne_1 !== d.personne_2) l.push('personne');
+  if (d.meme_vetement === false) l.push('vetement');
+  return l;
+}
+// Liste des défauts ([] = bonne photo), ou null si le contrôle n'a pas pu se faire
+export async function controlerAmelioree(settings, avant, apres) {
+  try {
+    const [a, b] = await Promise.all([imageBlock(avant, 768), imageBlock(apres, 1024)]);
+    const demande = { system: 'Tu contrôles des photos d\'annonces Vinted avant leur mise en ligne. Tu décris exactement ce que tu vois. Réponds uniquement avec le JSON demandé.', schema: AMEL_SCHEMA, maxTokens: 1500, fast: 'low', timeoutMs: 45000, content: [
+      { type: 'text', text: 'Photo 1 : la photo d\'origine.' }, a, { type: 'text', text: 'Photo 2 : la même photo retouchée.' }, b,
+      { type: 'text', text: `Décris d'abord, puis juge :
+- fond_2 : ce qu'il y a derrière et sous le vêtement sur la photo 2, de haut en bas.
+- montage : vrai si la photo 2 a l'air d'un collage : vêtement qui flotte devant une pièce, rectangle ou bande d'un autre fond, deux décors superposés. Faux si c'est une seule photo crédible.
+- cote_1, cote_2 : le côté du vêtement visible sur chaque photo, « pas clair » si tu hésites.
+- personne_1, personne_2 : la personne qui porte le vêtement sur chaque photo, « aucune » s'il n'y a personne.
+- details_1, details_2 : poches, fermeture, boutons, motifs et logos visibles sur chaque photo.
+- meme_vetement : vrai si c'est le même vêtement, même mieux éclairé ou repassé.` } ] };
+    const { data } = await callPrecis(settings, demande) || await call(settings, demande);
+    return typeof data?.fond_2 === 'string' ? ratesAmelioree(data) : null;
+  } catch { return null; }
+}
 // Renvoie un Blob JPEG retouché. mode = 'ameliorer' | 'portee'.
 export async function editImage(settings, blob, mode, { genre, vue, options } = {}) {
   const key = (settings.geminiKey || '').trim();
@@ -648,22 +704,53 @@ async function imageBlock(blob, max) {
 export const VUES = ['face', 'dos', 'pliee', 'sku', 'etiquette', 'detail', 'defaut', 'mesures', 'portee', 'autre'];
 export const vueSimple = v => v === 'face' || v === 'dos' ? v : v ? 'detail' : null;
 // Rôle écrit en toutes lettres (« vue de face », « étiquette marque »…) → vue
-export const vueDuRole = r => { r = String(r || '').toLowerCase(); return !r ? null : /\bdos\b|arri[èe]re/.test(r) ? 'dos' : /face|devant/.test(r) ? 'face' : /[ée]tiquette/.test(r) ? 'etiquette' : /d[ée]faut/.test(r) ? 'defaut' : /mesure/.test(r) ? 'mesures' : /\bport[ée]/.test(r) ? 'portee' : /d[ée]tail|logo|bouton|mati[èe]re/.test(r) ? 'detail' : 'autre'; };
+export const vueDuRole = r => { r = String(r || '').toLowerCase(); return !r ? null : /[ée]tiquette/.test(r) ? 'etiquette' : /d[ée]faut/.test(r) ? 'defaut' : /d[ée]tail/.test(r) ? 'detail' : /\bdos\b|arri[èe]re/.test(r) ? 'dos' : /face|devant/.test(r) ? 'face' : /d[ée]faut/.test(r) ? 'defaut' : /mesure/.test(r) ? 'mesures' : /\bport[ée]/.test(r) ? 'portee' : /d[ée]tail|logo|bouton|mati[èe]re/.test(r) ? 'detail' : 'autre'; };
 const VUES_REGLE = `Pour savoir si une photo montre le DEVANT ou le DOS du vêtement, regarde d'abord les poches, puis les fermetures :
 - Jean, pantalon, short, jupe : DEVANT = braguette (fermeture ou boutons), bouton de ceinture, poches avant en biais ou arrondies (souvent avec la petite poche à monnaie). DOS = poches plaquées cousues à plat sur les fesses, empiècement en V sous la ceinture, étiquette en cuir ou en carton sur la ceinture, pas de braguette.
 - Haut, pull, sweat, t-shirt, chemise, veste, manteau : DEVANT = boutons, fermeture éclair, poche poitrine ou poche kangourou, encolure plus creusée, cordons de capuche, logo ou imprimé principal ; l'étiquette du col se voit souvent à l'intérieur, à travers l'encolure. DOS = encolure plus haute et fermée, aucun bouton ni fermeture, empiècement d'épaules, pli creux d'une chemise, capuche posée à plat sur le dos.
-- Si aucun indice n'est visible, une photo du vêtement entier est plutôt le DEVANT.`;
-const VUES_SCHEMA = { type: 'object', properties: { vues: { type: 'array', items: { type: 'object', properties: { photo: { type: 'integer' }, vue: { type: 'string', enum: VUES }, indice: { type: 'string' } }, required: ['photo', 'vue', 'indice'], additionalProperties: false } } }, required: ['vues'], additionalProperties: false };
-// Renvoie pour chaque photo { vue, indice } (ou null si l'IA ne l'a pas classée).
+- Photo couchée ou à l'envers : retrouve d'abord où sont la ceinture ou l'encolure.
+- L'ordre des photos ne veut rien dire : la première n'est pas toujours le devant, et il peut y avoir deux fois le même côté.`;
+const SYSTEME_VUES = 'Tu reconnais ce que montre chaque photo d\'une annonce Vinted, en particulier le devant et le dos du vêtement. Tu préfères dire que tu n\'es pas sûr plutôt que deviner. Réponds uniquement avec le JSON demandé.';
+const VUES_CONSIGNE = `"cadrage" ; "vu_du_devant" = les indices du devant visibles sur CETTE photo (braguette, bouton, fermeture, boutonnage, logo), ou « rien » ; "vu_du_dos" = les indices du dos visibles sur CETTE photo (poches plaquées, empiècement, étiquette de ceinture, encolure haute fermée), ou « rien ». Ensuite "vue" = ce qu'elle montre : "face" (le DEVANT du vêtement entier ou presque), "dos" (le DOS du vêtement entier ou presque), "etiquette", "detail", "defaut", "mesures" (mètre ruban), "portee" (porté par une personne), "autre", ou "incertain" si c'est le vêtement entier mais que rien ne dit si c'est le devant ou le dos. "sur" = vrai seulement si un indice net décide entre devant et dos. "indice" = en 2 à 6 mots, ce qui t'a décidé (ex. « poches plaquées arrière », « braguette visible »).`;
+const VUES_PROPS = { photo: { type: 'integer' }, cadrage: { type: 'string', enum: ['vetement entier', 'gros plan', 'porte par une personne'] }, vu_du_devant: { type: 'string' }, vu_du_dos: { type: 'string' }, vue: { type: 'string', enum: [...VUES, 'incertain'] }, sur: { type: 'boolean' }, indice: { type: 'string' } };
+const VUES_SCHEMA = { type: 'object', properties: { vues: { type: 'array', items: { type: 'object', properties: VUES_PROPS, required: Object.keys(VUES_PROPS), additionalProperties: false } } }, required: ['vues'], additionalProperties: false };
+// Renvoie pour chaque photo { vue, indice } ; v8.9.5 : { vue: '', doute: true, indice } quand l'IA n'est pas sûre du côté ; null si elle ne l'a pas classée.
 export async function vuesPhotos(settings, blobs, onWait) {
   const content = [];
-  const imgs = await Promise.all(blobs.map(b => imageBlock(b, 768)));
+  const imgs = await Promise.all(blobs.map(b => imageBlock(b, 1024)));
   imgs.forEach((im, i) => { content.push({ type: 'text', text: `Photo ${i + 1}` }); content.push(im); });
-  content.push({ type: 'text', text: `Ces ${blobs.length} photos montrent UN même vêtement à vendre sur Vinted. Pour chaque photo, dis ce qu'elle montre : "face" (le DEVANT du vêtement entier ou presque), "dos" (le DOS du vêtement entier ou presque), "etiquette", "detail", "defaut", "mesures" (mètre ruban), "portee" (porté par une personne) ou "autre". "indice" = en 2 à 6 mots, ce qui t'a décidé (ex. « poches plaquées arrière », « braguette visible »).
+  content.push({ type: 'text', text: `Ces ${blobs.length} photos montrent UN même vêtement à vendre sur Vinted. Pour chaque photo, décris d'abord ce que tu vois vraiment, sans deviner : ${VUES_CONSIGNE}
 ${VUES_REGLE}` });
-  const { data } = await call(settings, { system: 'Tu reconnais ce que montre chaque photo d\'une annonce Vinted, en particulier le devant et le dos du vêtement. Réponds uniquement avec le JSON demandé.', content, schema: VUES_SCHEMA, maxTokens: 2000, onWait, fast: 'low', timeoutMs: 60000 });
-  const out = blobs.map(() => null);
-  for (const v of data?.vues || []) { const n = Number(v.photo) - 1; if (n >= 0 && n < blobs.length && VUES.includes(v.vue) && !out[n]) out[n] = { vue: v.vue, indice: String(v.indice || '').slice(0, 60) }; }
+  const demande = { system: SYSTEME_VUES, content, schema: VUES_SCHEMA, maxTokens: 4000, onWait, fast: 'low', timeoutMs: 60000 };
+  const un = blobs.length > 1 ? lireVues((await call(settings, demande)).data, blobs.length) : [null];
+  // v8.9.5 : devant ou dos, chaque photo est jugée SEULE. Montrées ensemble, deux photos de devant devenaient « devant + dos »
+  // (vraies photos du 31/12 : 5 paires sur 6 fausses avant, 0 photo fausse sur 35 une par une). Étiquettes et détails : l'avis d'ensemble suffit.
+  const out = [...un], aVoir = un.map((v, k) => !v || v.doute || v.vue === 'face' || v.vue === 'dos' ? k : -1).filter(k => k >= 0);
+  await Promise.all([0, 1, 2, 3].map(async () => { while (aVoir.length) { const k = aVoir.shift(); out[k] = await cotePhotoSeule(settings, imgs[k]); } }));
+  return out;
+}
+
+async function cotePhotoSeule(settings, im) {
+  const demande = { system: SYSTEME_VUES, schema: VUES_SCHEMA, maxTokens: 1500, fast: 'low', timeoutMs: 45000, content: [{ type: 'text', text: 'Photo 1' }, im, { type: 'text', text: `Cette photo montre un vêtement à vendre sur Vinted. Décris d'abord ce que tu vois vraiment, sans deviner : ${VUES_CONSIGNE}
+${VUES_REGLE.replace(/\n- L'ordre des photos[^\n]*$/, '')}
+- Un pli, une couture ou une ombre ne suffit pas : cite seulement un indice que tu vois nettement.` }] };
+  const r = await call(settings, demande).catch(() => null), v = r && lireVues(r.data, 1)[0];
+  if (v && !v.doute) return v;
+  const p = await callPrecis(settings, demande); // pas sûr : le modèle plus précis regarde
+  return p && lireVues(p.data, 1)[0] || v || { vue: '', doute: true, indice: '' };
+}
+
+// v8.9.5 : côté choisi par la personne, ou reconnu par vuesPhotos (vueV 2). Les anciens repères, posés pendant la rédaction, sont relus une fois.
+export const vueVerifiee = p => p?.vueSrc === 'main' || p?.vueV === 2;
+export const dejaPortee = l => (l || []).some(p => p && (p.generated === 'portee' || p.vue === 'portee'));
+export function lireVues(data, n) {
+  const out = Array(n).fill(null);
+  for (const v of data?.vues || []) {
+    const k = Number(v.photo) - 1; if (!(k >= 0 && k < n) || out[k] || !(VUES.includes(v.vue) || v.vue === 'incertain')) continue;
+    const indice = String(v.indice || '').slice(0, 60), cote = v.vue === 'face' || v.vue === 'dos';
+    if (v.cadrage === 'porte par une personne') { out[k] = { vue: 'portee', indice }; continue; }
+    out[k] = v.vue === 'incertain' || (cote && v.sur === false) ? { vue: '', doute: true, indice } : { vue: v.vue, indice };
+  }
   return out;
 }
 
@@ -744,6 +831,7 @@ ITEM_SCHEMA.required = Object.keys(ITEM_SCHEMA.properties);
 export function lotTexte(settings) {
   const l = settings.lotQ || {}, t = [];
   if (l.genres?.length) t.push(`Dans ce lot il y a : ${l.genres.join(', ')}.`);
+  if (l.genres?.length === 1 && ['homme', 'femme'].includes(l.genres[0])) t.push(`Le vendeur l'a dit lui-même : tout le lot est pour ${l.genres[0]}. "categorie" commence par « ${l.genres[0] === 'homme' ? 'Hommes' : 'Femmes'} », "genre" = « ${l.genres[0] === 'homme' ? 'Homme' : 'Femme'} », et le titre dit la même chose. Si l'étiquette dit clairement le contraire, garde quand même ce choix et écris-le dans "a_verifier".`);
   if (l.genres?.includes('enfant') && l.enfant) t.push(`Les articles enfant sont pour : ${l.enfant}.`);
   if (settings.enfantAdulte) t.push('Vêtement enfant taille 14, 16 ou 18 ans : classe-le dans la catégorie ADULTE équivalente (« Femmes > … » pour fille, « Hommes > … » pour garçon) et garde dans "taille" la taille exacte de l\'étiquette (ex. « 16 ans »). En dessous de 14 ans, il reste en Enfants.');
   if (l.uneCategorie) t.push('Tout le lot est de la même catégorie.');

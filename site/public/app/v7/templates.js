@@ -56,7 +56,7 @@ export async function appliquerApresAnalyse(item, data) {
   if (vues.length) {
     const tousV = new Map(X().photos.map(p => [p.id, p]));
     const phV = photosDe(item).map(p => p.generated && p.from ? tousV.get(p.from) || p : p).filter(p => p && p.generated !== 'portee' && p.generated !== 'mesures').slice(0, 12);
-    for (let n = 0; n < phV.length; n++) { const v = vues[n]; if (!v || phV[n].vueSrc === 'main') continue; phV[n].vue = v; phV[n].vueSrc = 'ia'; delete phV[n].vueIndice; await X().db.put('photos', phV[n]).catch(() => {}); }
+    for (let n = 0; n < phV.length; n++) { const v = vues[n]; if (!v || phV[n].vueV === 2 || phV[n].vueSrc === 'main') continue; phV[n].vue = v; phV[n].vueSrc = 'ia'; delete phV[n].vueIndice; await X().db.put('photos', phV[n]).catch(() => {}); }
   }
   if (lot?.q?.redresser && rot.some(a => [90, 180, 270].includes(Number(a)))) {
     const tousP = new Map(X().photos.map(p => [p.id, p]));

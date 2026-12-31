@@ -19,6 +19,7 @@ import { initMiseAJour } from './mise-a-jour.js';
 import { ouvrirAchats } from './achats.js';
 import { lotActuel } from './v7/etat.js';
 import { initPassage } from './passage.js';
+import { voirCredit } from './credit.js';
 import { initRecuperer } from './recuperer.js';
 import { initDressing, ouvrirDressing, ouvrirEnvoyer, auMoins } from './dressing.js';
 const depart = location.hash, site = window.iceSite, $ = s => document.querySelector(s);
@@ -51,6 +52,7 @@ const COMPTE = [
   ['reglages', 'Réglages', () => COTE.reglages[0][1][0][3]()],
   ['journal', 'Journal', () => { section('journal')(); dessinerJournal(); }],
   ['recap', 'Récap', onglet('recap')],
+  ['credit', 'Crédit Google', voirCredit],
   ['guide', 'Aide', onglet('guide')],
   ['theme', '', () => $('#themeBtn').click()],
 ];

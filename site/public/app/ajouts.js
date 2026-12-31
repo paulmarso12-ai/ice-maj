@@ -94,7 +94,7 @@ export async function avantModele(it, lot) { // avant que le titre et la descrip
 export async function apresLecture(it, lot) {
   if (lot?.q?.sku === 'photo') for (const p of photosDe(it)) if (p.vue === 'sku' && !p.skuVu) { p.masquee = !S().montrerSku; p.skuVu = true; await X().db.put('photos', p); } // une seule fois : si tu la remets, elle reste
   if (S().photoMesures) await photoMesures(it).catch(e => console.warn(e));
-  if (S().rangerPhotos && !it.range) { rangerSelonOrdre(it); it.range = true; }
+  if (S().rangerPhotos && !it.range) { await X().assurerVues?.(it).catch(() => {}); rangerSelonOrdre(it); it.range = true; }
 }
 
 // ---------- Réglages : la liste à ordonner ----------

@@ -18,6 +18,17 @@
     M = Math.min(M, P);
     const souple = Math.max(0, Math.min(5, Number(o.souplesse) || 0));
     const seuil = Math.max(M - souple, P / 2, 1); // jamais sous la moitié du prix, quoi qu'il arrive
+    // v8.9.5 : jamais moins que ce que ce même acheteur a déjà proposé dans la conversation (offre remplacée, acceptée ou refusée) :
+    // ICE lui repropose ce montant. Vu le 31/12/2026 : 10 € acceptés, puis sa nouvelle offre à 8 € acceptée aussi.
+    const avant = (o.offresAcheteur || []).map(Number).filter(n => n > O && n < P);
+    if (avant.length && O < P) {
+      const haut = r2(Math.max(...avant)), prix = Math.max(haut, Math.ceil(M - 1e-9));
+      if (prix < P) {
+        const deja = (o.mesOffres || []).map(Number).some(n => Math.abs(n - prix) < 0.01);
+        if (deja) return o.refusDeja ? { action: 'rien', min: M, raison: `${prix} € déjà reproposés à cet acheteur` } : { action: 'refus', prix, min: M, raison: `il avait proposé ${haut} €, ${prix} € déjà reproposés` };
+        return { action: prix <= M ? 'dernier' : 'contre', prix, min: M, raison: `il avait déjà proposé ${haut} € dans cette conversation` };
+      }
+    }
     if (O >= P) return { action: 'accepter', prix: O, min: M, raison: 'offre au prix affiché' };
     if (O >= seuil) return { action: 'accepter', prix: O, min: M, raison: O >= M ? `offre ≥ minimum (${M} €)` : `offre à moins de ${souple} € du minimum (${M} €)` };
     const mes = (o.mesOffres || []).map(Number).filter(n => n > 0 && n < P);
