@@ -20,6 +20,7 @@ const mesVentes = () => moiRetenu() && suiviPret() ? Q.ventes.l : [], enRoute = 
 export const nbColis = () => ({ route: enRoute().length, achats: achats().length });
 
 // ---------- La date limite d'envoi ----------
+export const venteSuivie = tid => mesVentes().find(v => v.tid === String(tid)) || null;
 export const limiteDe = tid => mesVentes().find(v => v.tid === String(tid))?.limite || null;
 const hm = t => new Date(t).toLocaleTimeString('fr-FR', { hour: 'numeric', minute: '2-digit' }).replace(':', ' h ');
 export function dateCourte(t) {
