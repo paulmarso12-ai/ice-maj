@@ -1044,7 +1044,7 @@ function majBareme() {
   $$('#rgFav .rg-bareme').forEach(e => e.hidden = !on); $$('#rgFav .rg-remise').forEach(e => e.hidden = on);
   const ex = $('#barExemple'); if (!ex || !on) return;
   const v = k => el[k].value;
-  const b = { baisse: v('barBaisse'), baisseLong: v('barBaisseLong'), jours: v('barJours'), velours: v('barVelours'), veloursLong: v('barVeloursLong'), jean: v('barJean'), jeanLong: v('barJeanLong'), autres: globalThis.iceReglesTexte(v('barAutres')) };
+  const b = { baisse: v('barBaisse'), baisseLong: v('barBaisseLong'), jours: v('barJours'), velours: v('barVelours'), veloursLong: v('barVeloursLong'), jean: v('barJean'), jeanLong: v('barJeanLong'), autres: globalThis.iceReglesTexte(v('barAutres')), pct: globalThis.icePctTexte?.(el.barPct?.value || '') || [] };
   const f = (titre, prix, long) => { const r = globalThis.iceBareme(prix, { titre, jours: long ? 999 : 0 }, b); return r.remise ? `${prix} € → ${r.remise} €` : `${prix} € → pas d'offre`; };
   ex.textContent = `Jean : ${f('Jean', 25)} (${f('Jean', 25, true).split('→ ')[1]} si longtemps) · Pantalon en velours : ${f('Pantalon velours', 12)} (${f('Pantalon velours', 12, true).split('→ ')[1]}) · Pull : ${f('Pull', 15)} (${f('Pull', 15, true).split('→ ')[1]})`;
 }

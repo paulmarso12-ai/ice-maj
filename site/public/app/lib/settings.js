@@ -161,6 +161,7 @@ Réduction possible si achat de plusieurs articles (lot).`,
   barVelours: 10, barVeloursLong: 8, // pantalons en velours : jamais sous ce prix (0 = pas de minimum)
   barJean: 20, barJeanLong: 18, // jeans
   barAutres: '', // règles en plus, une par ligne : « mot du titre : minimum / minimum si longtemps »
+  barPct: '', // v8.9.10 : baisse en % par catégorie, une par ligne : « pull : 10 », « doudoune, gilet : 15 / 20 » (si longtemps), « jean levi's : 12 »
   garderEveille: true, // choix de Paul (26/12) : le Mac branché ne s'endort pas, pour qu'ICE travaille la nuit
   bulle: { cote: 'gauche' },
 };

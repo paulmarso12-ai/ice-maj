@@ -61,7 +61,57 @@
       .map(m => ({ mot: norm(m[1]).trim(), min: Number(m[2].replace(',', '.')), minLong: m[3] != null ? Number(m[3].replace(',', '.')) : null }))
       .filter(r => r.mot && r.min >= 0);
   }
-  // b = { baisse, baisseLong, jours, velours, veloursLong, jean, jeanLong, autres: [{ mot, min, minLong }] }
+  // v8.9.10 : baisse en % par catégorie, une règle par ligne : « pull : 10 », « doudoune, gilet : 15 / 20 » (20 % si l'annonce est là
+  // depuis longtemps), « jean levi's : 12 ». Le signe moins et le « % » sont permis (« pull : -10 % »). Une virgule sépare des mots
+  // qui ont le même pourcentage ; plusieurs mots sans virgule doivent tous être là (une marque et une pièce).
+  const motsDe = x => norm(x).replace(/[’'`]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+  function icePctTexte(txt) {
+    return String(txt || '').split(/\n+/).map((l, ligne) => {
+      const m = l.match(/^\s*([^:]{2,80}?)\s*:\s*-?\s*(\d+(?:[.,]\d+)?)\s*%?\s*(?:\/\s*-?\s*(\d+(?:[.,]\d+)?)\s*%?)?\s*$/); if (!m) return null;
+      const pct = Number(m[2].replace(',', '.')), pctLong = m[3] != null ? Number(m[3].replace(',', '.')) : null;
+      const bouts = m[1].split(/[,;]|\bet\b/i).map(x => x.trim().toLowerCase()).filter(x => motsDe(x).length), groupes = bouts.map(motsDe);
+      if (!groupes.length || !(pct > 0 && pct <= 90) || (pctLong != null && !(pctLong > 0 && pctLong <= 90))) return null;
+      return { groupes, noms: bouts.map(x => x.slice(0, 40)), pct, pctLong, ligne, texte: m[1].trim().slice(0, 60) };
+    }).filter(Boolean);
+  }
+  // Une pièce écrite dans une règle (« pulls », « jeans », « doudounes », « cardigan ») sous sa forme simple ; '' si ce n'est pas une pièce
+  const pieceMot = w => { for (const m of [w, w.replace(/[sx]$/, ''), w + 's']) if (m.length > 1 && PIECES.includes(m)) return SYNO[m] || m; return ''; };
+  // La pièce de l'article : celle du titre (« Veste en jean Levi's » = une veste ; « Pantalon Levi's denim » = un jean),
+  // sinon la dernière nommée par sa catégorie Vinted (« Pulls et sweats > Sweats à capuche » = un sweat)
+  function pieceArticle(titre, categorie) {
+    let p = icePiece(titre);
+    if (p === 'pantalon' && /\b(jean|jeans|denim)\b/.test(norm(titre))) p = 'jean';
+    if (p) return p;
+    const mots = norm(categorie).split(/[^a-z0-9'-]+/).filter(Boolean);
+    for (let i = mots.length - 1; i >= 0; i--) { const m = pieceMot(mots[i]); if (m && !(m === 'jean' && ['en', 'de', 'facon', 'style', 'effet'].includes(mots[i - 1]))) return m; }
+    return '';
+  }
+  const FAMILLE = { pantalon: ['jean', 'chino', 'cargo'] }; // un jean est aussi un pantalon : « pantalon velours » va à un « Jean velours côtelé »
+  // La règle la plus précise qui va à l'article : le plus de mots, puis la pièce exacte, puis la marque, puis un mot du titre, puis la première écrite.
+  // Une pièce de la règle doit être LA pièce de l'article (un « pull » ne prend pas la règle « jean » parce que son titre dit « façon jean ») ;
+  // les autres mots (marque, matière, homme / femme) peuvent être dans le titre, la marque ou la catégorie.
+  function icePctRegle(regles, info = {}) {
+    if (!regles?.length) return null;
+    const ens = x => new Set(motsDe(x)), titre = ens(info.titre), marque = ens(info.marque), tout = new Set([...titre, ...marque, ...ens(info.categorie)]);
+    const a = (S, w) => S.has(w) || S.has(w + 's') || S.has(w + 'x') || (w.length > 3 && /[sx]$/.test(w) && S.has(w.slice(0, -1)));
+    const piece = pieceArticle(info.titre, info.categorie);
+    const mieux = (x, y) => { for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+    let best = null, bs = null;
+    for (const r of regles) for (const [gi, g] of (r.groupes || []).entries()) {
+      let ok = true, exacte = 1;
+      for (const w of g) {
+        const p = g.length > 1 && a(marque, w) ? '' : pieceMot(w); // « polo ralph lauren » sur une marque « Polo Ralph Lauren » : « polo » est la marque
+        if (!p) { if (!a(tout, w)) { ok = false; break; } }
+        else if (p !== piece) { if (FAMILLE[p]?.includes(piece)) exacte = 0; else { ok = false; break; } }
+      }
+      if (!ok) continue;
+      const sc = [g.length, exacte, g.some(w => a(marque, w)) ? 1 : 0, g.some(w => a(titre, w)) ? 1 : 0, -r.ligne];
+      if (!bs || mieux(sc, bs)) { best = { ...r, mots: r.noms?.[gi] || g.join(' ') }; bs = sc; }
+    }
+    return best;
+  }
+  // b = { baisse, baisseLong, jours, velours, veloursLong, jean, jeanLong, autres: [{ mot, min, minLong }], pct: [règles en %] }
+  // v8.9.10 : info peut aussi porter marque et categorie (fiche ICE ou page Vinted) : elles servent aux règles en %
   // info = { titre, jours (âge de l'annonce en jours), reposts (republications par ICE) }
   function iceBareme(prix, info = {}, b = {}) {
     prix = r2(Number(prix) || 0);
@@ -75,6 +125,13 @@
     if (perso) { min = long && perso.minLong != null ? perso.minLong : perso.min; regle = perso.mot; }
     else if (type === 'velours') { min = long ? num(b.veloursLong, 8) : num(b.velours, 10); regle = 'pantalon en velours'; }
     else if (type === 'jean') { min = long ? num(b.jeanLong, 18) : num(b.jean, 20); regle = 'jean'; }
+    const P = icePctRegle(b.pct, info); // v8.9.10 : baisse en % de sa catégorie, à la place de la baisse en euros
+    if (P) {
+      const pct = long && P.pctLong != null ? P.pctLong : P.pct, rp = `${P.mots} (-${String(pct).replace('.', ',')} %)`;
+      const r = Math.max(Math.ceil(prix * (1 - pct / 100) - 0.5 - 1e-9), Math.ceil(Math.max(min, prix / 2, 1) - 1e-9)); // euro le plus proche, un demi-euro pour l'acheteur
+      if (r >= prix) return { remise: null, regle: rp, long, min, pct, alerte: min && min >= prix ? `Pas d'offre : ${fmt(prix)} € est déjà au minimum de ton barème pour « ${regle} » (${fmt(min)} €).` : `Pas d'offre : -${String(pct).replace('.', ',')} % de ${fmt(prix)} € ne fait pas 1 € de moins.` };
+      return { remise: r, regle: rp, long, min, pct };
+    }
     const baisse = num(b.baisse, 5) + (long ? num(b.baisseLong, 2) : 0);
     const r = Math.ceil(Math.max(prix - baisse, min, prix / 2, 1) - 1e-9);
     if (r >= prix) return { remise: null, regle, long, min, alerte: min && min >= prix ? `Pas d'offre : ${fmt(prix)} € est déjà au minimum de ton barème pour « ${regle} » (${fmt(min)} €).` : `Pas d'offre possible sur ${fmt(prix)} €.` };
@@ -156,4 +213,5 @@
   globalThis.iceRemise = iceRemise; globalThis.iceFmtPrix = fmt; globalThis.icePiece = icePiece; globalThis.iceTailles = iceTailles;
   globalThis.iceCouleurs = iceCouleurs; globalThis.iceTaillesVoisines = iceTaillesVoisines;
   globalThis.iceBareme = iceBareme; globalThis.iceTypeArticle = iceTypeArticle; globalThis.iceJoursTexte = iceJoursTexte; globalThis.iceReglesTexte = iceReglesTexte;
+  globalThis.icePctTexte = icePctTexte; globalThis.icePctRegle = icePctRegle; // v8.9.10
 })();

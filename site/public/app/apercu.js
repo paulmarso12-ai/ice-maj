@@ -10,7 +10,7 @@ function article() {
   const i = C.ctx.items.find(x => x.status === 'publiee' && (x.prixAffiche || x.fields?.prix_conseille) >= 8 && photoVisible(x));
   return i ? { titre: i.fields?.titre || 'Ton annonce', prix: Number(i.prixAffiche || i.fields.prix_conseille), plancher: Number(i.fields?.prix_plancher) || 0, img: C.ctx.thumbUrl(photoVisible(i)) } : { titre: 'Jean Levi\'s 501 bleu W32', prix: 25, plancher: 0, img: '' };
 }
-const bareme = () => val('favBareme') && globalThis.iceBareme ? { baisse: nb('barBaisse'), baisseLong: nb('barBaisseLong'), jours: nb('barJours'), velours: nb('barVelours'), veloursLong: nb('barVeloursLong'), jean: nb('barJean'), jeanLong: nb('barJeanLong'), autres: globalThis.iceReglesTexte(val('barAutres')) } : null;
+const bareme = () => val('favBareme') && globalThis.iceBareme ? { baisse: nb('barBaisse'), baisseLong: nb('barBaisseLong'), jours: nb('barJours'), velours: nb('barVelours'), veloursLong: nb('barVeloursLong'), jean: nb('barJean'), jeanLong: nb('barJeanLong'), autres: globalThis.iceReglesTexte(val('barAutres')), pct: globalThis.icePctTexte?.(val('barPct') || '') || [] } : null;
 const moi = t => t.trim() ? `<p class="moi">${esc(t)}</p>` : '', elle = t => `<p>${esc(t)}</p>`, offre = (n, P, qui = 'moi') => `<p class="of ${qui}"><b>${euro(n)}</b> <s>${euro(P)}</s></p>`, note = t => `<small>${t}</small>`;
 
 function favoris(a) {

@@ -13,7 +13,7 @@
 <script src="/p/tete-1b61c11bed5c.js"></script>
 <script src="/p/intro-5fe2a4f89a5c.js" data-intro="monte"></script>
 <link rel="stylesheet" href="/p/style-3b4334199cf8.css">
-<link rel="modulepreload" href="/p/ice-fr-c493a6567ea2.js">
+<link rel="modulepreload" href="/p/ice-fr-9b23cd8a85e8.js">
 </head>
 <body>
 <header>
@@ -419,6 +419,7 @@
             <div class="rg-r"><span class="rg-t"><b>Pantalons en velours</b><small>Jamais sous ce prix (0 = pas de minimum).</small></span><span class="rg-c"><input name="barVelours" type="number" min="0" step="0.5" class="rg-num" aria-label="Minimum velours"> € · si longtemps <input name="barVeloursLong" type="number" min="0" step="0.5" class="rg-num" aria-label="Minimum velours si longtemps"> €</span></div>
             <div class="rg-r"><span class="rg-t"><b>Jeans</b><small>Jamais sous ce prix (0 = pas de minimum).</small></span><span class="rg-c"><input name="barJean" type="number" min="0" step="0.5" class="rg-num" aria-label="Minimum jeans"> € · si longtemps <input name="barJeanLong" type="number" min="0" step="0.5" class="rg-num" aria-label="Minimum jeans si longtemps"> €</span></div>
             <label class="rg-r col"><span class="rg-t"><b>Autres minimums</b><small>Un par ligne : un mot du titre, le minimum, puis le minimum si l'article est là depuis longtemps. Exemple : « doudoune : 25 / 20 ».</small></span><textarea name="barAutres" rows="2" placeholder="doudoune : 25 / 20"></textarea></label>
+            <label class="rg-r col"><span class="rg-t"><b>Baisse en % par catégorie</b><small>Un par ligne : le type d'article (ou la marque), puis le pourcentage, puis celui si l'article est là depuis longtemps. Exemples : « pull : 10 », « doudoune, gilet : 15 / 20 », « jean levi's : 12 ». Elle remplace la baisse en euros pour ces articles ; les minimums restent.</small></span><textarea name="barPct" rows="3" placeholder="pull : 10&#10;doudoune, gilet : 15 / 20&#10;jean levi's : 12"></textarea></label>
             <div class="rg-r"><span class="rg-t"><b>Exemples avec ces réglages</b><small id="barExemple"></small></span></div>
           </div>
           <div class="rg-r rg-remise"><span class="rg-t"><b>Remise proposée</b><small>En % ou en euros.</small></span><span class="rg-c"><input name="favRemise" type="number" min="0.5" max="100" step="0.5" class="rg-num" aria-label="Remise"><select name="favUnite" class="rg-sel" aria-label="Unité de la remise"><option value="pct">%</option><option value="eur">€</option></select></span></div>
@@ -593,9 +594,9 @@
     </div>
   </article>
 </template>
-<script type="module" src="/p/ice-fr-c493a6567ea2.js"></script>
+<script type="module" src="/p/ice-fr-9b23cd8a85e8.js"></script>
 <link rel="prefetch" href="/p/tete-68e024621d38.js">
-<link rel="prefetch" href="/p/ice-en-e45800ec9944.js" as="script" crossorigin>
+<link rel="prefetch" href="/p/ice-en-c847476cf8ba.js" as="script" crossorigin>
 <div id="licenceLock" hidden style="position:fixed;inset:0;background:rgba(20,30,35,.92);z-index:9999;display:flex;align-items:center;justify-content:center">
   <div style="background:var(--surface);border:1px solid var(--bd);border-radius:14px;padding:28px;max-width:440px;width:90%;font-family:inherit">
     <h2 style="margin-top:0">ICE – bêta</h2>

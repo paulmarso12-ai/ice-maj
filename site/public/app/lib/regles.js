@@ -16,7 +16,7 @@ const REGLES = {
   negoTexteDeja: message, negoTexteDejaLot: message, negoTexteLotInvitation: message, reponseAttenteTexte: message, // v8.8 : textes seulement (reponsesPrix et reponseAttente restent à chaque compte)
   favUnite: parmi('pct', 'eur'), favArrondi: parmi('euro', 'fin'), favRemise: nb(0, 1000), favRemiseLot: nb(0, 1000), favLotAttente: nb(0, 120), favMessage: message, favMessageLot: message,
   favBareme: v => typeof v === 'boolean' ? v : undefined, // prix minimum par type d'article ou non : une règle de prix, pas un envoi
-  barBaisse: nb(0, 1000), barBaisseLong: nb(0, 1000), barJours: nb(0, 365), barVelours: nb(0, 10000), barVeloursLong: nb(0, 10000), barJean: nb(0, 10000), barJeanLong: nb(0, 10000), barAutres: texte(4000),
+  barBaisse: nb(0, 1000), barBaisseLong: nb(0, 1000), barJours: nb(0, 365), barVelours: nb(0, 10000), barVeloursLong: nb(0, 10000), barJean: nb(0, 10000), barJeanLong: nb(0, 10000), barAutres: texte(4000), barPct: texte(4000), // v8.9.10 : % par catégorie
   baisseJours: nb(1, 90), baisseMode: parmi('pct', 'eur'), baisseValeur: nb(0.5, 50), baisseMaxTotal: nb(1, 50),
   autoDebut: nb(0, 24), autoFin: nb(0, 24), msgDelaiMin: nb(0, 120), msgDelaiMax: nb(0, 120), msgMaxJour: nb(0, 200),
 };

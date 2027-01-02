@@ -73,7 +73,7 @@ async function changerBaisse(e) {
 function majChoix() {
   const el = $('#settings').elements;
   $$('[data-si]').forEach(d => { d.hidden = !el[d.dataset.si].checked; });
-  const m = !(C.ctx && auMoins('8.3.2')); if ($('#rgMesures').hidden !== m) $('#rgMesures').hidden = m; const n = !(C.ctx && auMoins('8.8')); if ($('#rg88').hidden !== n) $('#rg88').hidden = n; const pm = $('[name="prixMarche"]')?.closest('.rg-r'), pc = !(C.ctx && auMoins('8.9.7')); if (pm && pm.hidden !== pc) pm.hidden = pc;
+  const m = !(C.ctx && auMoins('8.3.2')); if ($('#rgMesures').hidden !== m) $('#rgMesures').hidden = m; const n = !(C.ctx && auMoins('8.8')); if ($('#rg88').hidden !== n) $('#rg88').hidden = n; const pm = $('[name="prixMarche"]')?.closest('.rg-r'), pc = !(C.ctx && auMoins('8.9.7')); if (pm && pm.hidden !== pc) pm.hidden = pc; const bp = $('[name="barPct"]')?.closest('.rg-r'), bc = !(C.ctx && auMoins('8.9.10')); if (bp && bp.hidden !== bc) bp.hidden = bc;
   $('#negoSuite').hidden = !el.negoAuto.checked;
   $$('.envoi-off').forEach(d => { d.hidden = !el.negoAuto.checked || el.envoiAuto.checked; });
   $$('[data-liste]').forEach(c => { const l = (S()[c.dataset.liste] || []).map(String); c.querySelectorAll('button').forEach(b => { const on = l.includes(b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); });
