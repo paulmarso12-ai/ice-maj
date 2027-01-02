@@ -302,6 +302,7 @@ async function prixDuMarche(item, data, lotS, plancherMin) {
   if (r?.error && !('ok' in r)) return; // extension plus ancienne que la 8.9.7, ou site sans extension : prix de l'IA, comme avant
   const res = appliquerMarche(data, r, { plancherMin, prixPct: Number(lotS?.lotQ?.prixPct) || 0, perso: r?.perso || '' });
   item.marche = { le: Date.now(), n: Number(r?.n) || 0, requete: r?.requete || '', applique: res.applique, raison: res.applique ? '' : (res.raison || r?.raison || r?.error || 'Vinted pas lu'),
+    ...(r?.vendus?.n >= 5 ? { vendus: { n: r.vendus.n, q1: Math.round(r.vendus.q1), q3: Math.round(r.vendus.q3), mediane: Math.round(r.vendus.mediane), le: r.vendus.le } } : {}), // v8.9.8
     ...(r?.n >= 5 ? { q1: Math.round(r.q1), q3: Math.round(r.q3), mediane: Math.round(r.mediane), min: r.min, max: r.max, memeEtat: !!r.memeEtat, proche: r.proche || '', phrase: r.phrase } : {}) };
 }
 

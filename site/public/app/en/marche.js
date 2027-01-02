@@ -8,7 +8,8 @@ export function prixVu(it, f) {
   const ia = !pris && f.justification_prix ? `<p class="muted">${esc(f.justification_prix)}</p>` : ''; if (!m || m.raison === 'réglage éteint') return ia;
   const ou = m.q1 === m.q3 ? `<b>${euros(m.q1)}</b>` : `<b>${euros(m.q1)}</b> to <b>${euros(m.q3)}</b>`;
   const fourchette = vu ? `<p class="muted mc-v"><span>${plur(n, "similar listing", "similar listings")} on Vinted: ${ou}, middle price <b>${euros(m.mediane)}</b>.</span> <small>Listed prices, not sale prices.</small></p>` : '';
+  const vendus = m.vendus?.n ? `<p class="muted mc-v"><span>${plur(m.vendus.n, "similar item sold", "similar items sold")} : ${m.vendus.q1 === m.vendus.q3 ? `<b>${euros(m.vendus.q1)}</b>` : `<b>${euros(m.vendus.q1)}</b> to <b>${euros(m.vendus.q3)}</b>`}.</span>${m.applique && vu ? ' <small>ICE starts from a price in between.</small>' : ''}</p>` : '';
   const retour = pris && Number(f.prix_ia) > 0 && Number(f.prix_ia) !== Number(f.prix_conseille) ? `<p><a href="#" data-a="prixIA">Use the AI price instead (${euros(f.prix_ia)})</a></p>` : '';
   const r = !m.applique && (RAISONS.find(([x]) => x.test(m.raison || ''))?.[1]() || 'Vinted didn\'t answer');
-  return ia + fourchette + retour + (r ? `<p class="muted">AI price kept: ${r}.</p>` : '');
+  return ia + fourchette + vendus + retour + (r ? `<p class="muted">AI price kept: ${r}.</p>` : '');
 }

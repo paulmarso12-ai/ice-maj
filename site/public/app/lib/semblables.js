@@ -98,6 +98,31 @@ export function calculer(cartes = [], q = {}, { exclure = [] } = {}) {
   const p = base.map(c => c.p).sort((a, b) => a - b);
   return { n: p.length, memeEtat: base === meme, proche: base === proches ? (groupe === ETATS_NEUFS ? 'neuf' : 'occasion') : '', min: p[0], q1: quantile(p, 0.25), mediane: quantile(p, 0.5), q3: quantile(p, 0.75), max: p[p.length - 1] };
 }
+// v8.9.8 : prix vraiment vendus. Vinted les montre sur la page « Modifier » ou « Vendre » d'une annonce (« Articles similaires vendus ») :
+// ICE les lit là, et garde par sorte d'article { t, l : [{ p : prix, e : état, m : marque }], conseil : { bas, ideal, haut } }.
+export const genreTitre = f => genreDe(f) || (/\b(homme|hommes)\b/.test(norm(f.titre)) ? 'homme' : /\b(femme|femmes)\b/.test(norm(f.titre)) ? 'femme' : '');
+export const requeteVendus = (f = {}) => requete({ ...f, genre: genreTitre(f) });
+export function compacterVendus(v = {}) {
+  const px = x => Math.round((Number(x) || 0) * 100) / 100, c = v.conseil || {};
+  return { t: Date.now(), l: (v.l || []).slice(0, 60).map(x => ({ p: px(x.prix), e: etatCode(x.etat), m: norm(x.marque) })).filter(x => x.p > 0), conseil: c.ideal > 0 ? { bas: px(c.bas), ideal: px(c.ideal), haut: px(c.haut) } : null };
+}
+// même marque d'abord s'il y en a assez, puis même état s'il y en a assez
+export function calculerVendus(x, q = {}) {
+  if (!x?.l?.length) return x ? { n: 0, le: x.t, conseil: x.conseil || null } : null;
+  const mm = x.l.filter(v => v.m && dans(v.m, q.marque)), parMarque = mm.length >= MIN_SEMBLABLES ? mm : x.l;
+  const me = q.etat ? parMarque.filter(v => v.e === q.etat) : [], base = me.length >= MIN_SEMBLABLES ? me : parMarque, p = base.map(v => v.p).sort((a, b) => a - b);
+  return { n: p.length, le: x.t, memeMarque: parMarque === mm, memeEtat: base === me, min: p[0], q1: quantile(p, 0.25), mediane: quantile(p, 0.5), q3: quantile(p, 0.75), max: p[p.length - 1], conseil: x.conseil || null };
+}
+// prix de départ : entre le prix affiché et le prix vendu (la place de négocier) ; un seul des deux connu : celui-là (pour les vendus, le haut)
+export function prixDeDepart(r = {}) {
+  const a = r.n >= MIN_SEMBLABLES && r.mediane > 0 ? r.mediane : 0, v = r.vendus?.n >= MIN_SEMBLABLES ? r.vendus : null;
+  return a && v ? (a + v.mediane) / 2 : a || (v ? v.q3 : 0);
+}
+export function phraseVendus(v, r = {}) {
+  if (!(v?.n >= MIN_SEMBLABLES)) return '';
+  const a = Math.round(v.q1), b = Math.round(v.q3);
+  return `Vraiment vendus : ${v.n} articles semblables, ${a === b ? `autour de ${a} €` : `entre ${a} et ${b} €`}, prix du milieu ${Math.round(v.mediane)} €.${r.n >= MIN_SEMBLABLES ? ' ICE part d\'un prix entre les deux.' : ''}`;
+}
 const e = x => `${Math.round(x)} €`;
 export function phrase(r = {}) {
   if (!(r.n >= MIN_SEMBLABLES)) return r.raison || '';
@@ -120,10 +145,11 @@ export function prixPersonnel(f = {}, st = {}, lotQ = {}) {
 // applique le prix du marché à une rédaction de l'IA (data) : le prix du milieu des annonces semblables, +/- le % du lot ;
 // le plancher garde le même écart, jamais sous le coût d'achat, jamais au-dessus du prix ; l'estimation de l'IA reste dans prix_ia
 export function appliquerMarche(data, r, { plancherMin = 0, prixPct = 0, perso = '' } = {}) {
-  if (!r?.ok || !(r.n >= MIN_SEMBLABLES) || !(r.mediane > 0)) return { applique: false, raison: r?.raison || 'Vinted pas lu' };
+  const depart = r ? prixDeDepart(r) : 0; // v8.9.8 : tient compte des prix vraiment vendus quand ICE les connaît
+  if (!(depart > 0)) return { applique: false, raison: r?.raison || 'Vinted pas lu' };
   if (perso) return { applique: false, raison: perso + ' passe avant' };
   const ia = Math.round(Number(data.prix_conseille) || 0), pl = Math.round(Number(data.prix_plancher) || 0);
-  const p = Math.max(1, Math.ceil(plancherMin || 0), Math.round(r.mediane * (1 + (Number(prixPct) || 0) / 100)));
+  const p = Math.max(1, Math.ceil(plancherMin || 0), Math.round(depart * (1 + (Number(prixPct) || 0) / 100)));
   data.prix_ia = ia; data.plancher_ia = pl; data.justification_ia = data.justification_prix || '';
   data.prix_conseille = p;
   data.prix_plancher = Math.min(p, Math.max(Math.ceil(plancherMin || 0), ia > 0 && pl > 0 ? Math.round(pl * p / ia) : Math.round(p * 0.8)));

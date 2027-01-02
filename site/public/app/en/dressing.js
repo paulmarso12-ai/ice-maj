@@ -11,20 +11,22 @@ import { autres, etiquette, moiRetenu, sendA, sendDress, rafraichir } from './co
 import { SITES as AILLEURS, dispos, possible, texteAilleurs, publierSur } from './ailleurs.js';
 import { suiviPret, lireColis, listeColis, nbColis, limiteDe, limiteTxt, presse, litColis } from './colis.js';
 import { changerPrix } from './prix-dressing.js';
+import { modifierAnnonce } from './modifier-annonce.js';
 import { dossierPossible, nomDossier, lireDossier, choisirDossier, oublierDossier, accordDossier, rangerPdf } from './dossier.js';
 const $ = s => document.querySelector(s), site = window.iceSite, FRAIS = 5 * 6e4, J = 864e5;
 export const auMoins = v => { const a = String(site.ext?.version || '0').split('.').map(Number), b = v.split('.').map(Number); for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return true; };
+export const V_MARCHE = '8.9.8'; // modifier une annonce, prix vendus, heure de la première annonce, vendues du dressing
 export const v82 = () => !!site.ext && auMoins('8.2');
 
 // ---------- Lecture sur Vinted, une seule à la fois ----------
 const LECT = { dressing: { type: 'dressingLire', cle: 'ice-dressing', liste: 'annonces' }, envoyer: { type: 'bordereauxListe', cle: 'ice-envoyer', liste: 'ventes' } };
 const etat = { dressing: { l: [], ts: 0, erreur: '', lit: false }, envoyer: { l: [], ts: 0, erreur: '', lit: false } };
-for (const k in LECT) try { const x = JSON.parse(localStorage.getItem(LECT[k].cle) || 'null'); if (x?.ts && Array.isArray(x.l)) Object.assign(etat[k], { l: x.l, ts: x.ts }); } catch {}
+for (const k in LECT) try { const x = JSON.parse(localStorage.getItem(LECT[k].cle) || 'null'); if (x?.ts && Array.isArray(x.l)) Object.assign(etat[k], { l: x.l, v: x.v || [], ts: x.ts }); } catch {}
 const dessiner = k => k === 'dressing' ? dessinerDressing() : dessinerEnvoyer();
 async function lire(k) {
   const e = etat[k]; if (e.lit || !v82()) return; e.lit = true; e.erreur = ''; dessiner(k);
   const r = await send({ type: LECT[k].type }); e.lit = false;
-  if (r?.ok) { e.l = r[LECT[k].liste] || []; e.ts = Date.now(); try { localStorage.setItem(LECT[k].cle, JSON.stringify({ l: e.l, ts: e.ts })); } catch {} }
+  if (r?.ok) { e.l = r[LECT[k].liste] || []; e.v = r.vendues || []; e.ts = Date.now(); try { localStorage.setItem(LECT[k].cle, JSON.stringify({ l: e.l, v: e.v, ts: e.ts })); } catch {} }
   else e.erreur = r?.error || 'Vinted is not responding';
   if (k === 'dressing') { const la = new Set([...e.l, ...mesAnnonces()].map(a => a.vintedId)); for (const id of choix) if (!la.has(id)) choix.delete(id); }
   dessiner(k); pastille(); if (k === 'dressing') dispatchEvent(new Event('ice-dressing-lu'));
@@ -69,19 +71,23 @@ const TRIS = { recent: ['Newest', (a, b) => b.publieLe - a.publieLe], ancien: ['
 const fiche = a => a.iceId && !a.mid ? C.ctx.items.find(i => i.id === a.iceId) : null;
 const plat = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase();
 const mesAnnonces = () => [...(moiRetenu() ? etat.dressing.l : []), ...autres('dressing').flatMap(x => (x.r.annonces || []).map(a => ({ ...a, mid: x.mid })))];
-const partie = v => mesAnnonces().filter(a => (v === 'brouillon') === !!a.brouillon);
+const vendues = () => [...(moiRetenu() ? etat.dressing.v || [] : []), ...autres('dressing').flatMap(x => (x.r.vendues || []).map(a => ({ ...a, mid: x.mid })))].map(a => ({ ...a, vendu: true }));
+const partie = v => v === 'vendu' ? vendues() : mesAnnonces().filter(a => v === 'brouillon' ? a.brouillon : !a.brouillon && (v === 'reserve' ? a.reserve : v === 'masque' ? a.masque : true));
+export const annoncesEnLigne = () => partie('ligne');
+// « En ligne » compte tout ce qui n'est pas un brouillon ; les autres vues n'apparaissent que s'il y a quelque chose dedans
+const VUES = [['ligne', 'Online'], ['reserve', 'Reserved'], ['masque', 'Hidden'], ['brouillon', 'Drafts'], ['vendu', 'Sold']];
 const filtrees = () => { const m = plat(cherche).split(/\s+/).filter(Boolean); return partie(vue).filter(a => { const t = plat([a.titre, a.marque, a.taille, fiche(a)?.fields?.sku].join(' ')); return m.every(x => t.includes(x)); }).sort(TRIS[tri][1]); };
 const doubles = () => { const src = new Set(C.ctx.items.map(i => i.stockSource).filter(Boolean)), stock = new Set(C.ctx.items.filter(i => i.stockSource || src.has(i.id)).map(i => i.id)); return doublons(mesAnnonces(), a => !a.mid && stock.has(a.iceId)); };
 const choisies = () => mesAnnonces().filter(a => choix.has(a.vintedId));
 const OEIL = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg>', COEUR = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.5s-7.5-4.6-7.5-9.8A4.1 4.1 0 0 1 12 7.5a4.1 4.1 0 0 1 7.5 2.2c0 5.2-7.5 9.8-7.5 9.8z"/></svg>';
-const carte = a => `<article class="dr ${choix.has(a.vintedId) ? 'on' : ''}" data-id="${esc(a.vintedId)}"><label class="dr-p">${image(a.photo)}<input type="checkbox" ${choix.has(a.vintedId) ? 'checked' : ''} aria-label="Select ${esc(a.titre)}">${a.reserve ? '<em>Reserved</em>' : a.masque ? '<em>Hidden</em>' : ''}</label>
+const carte = a => `<article class="dr ${choix.has(a.vintedId) ? 'on' : ''}" data-id="${esc(a.vintedId)}"><label class="dr-p">${image(a.photo)}${a.vendu ? '' : `<input type="checkbox" ${choix.has(a.vintedId) ? 'checked' : ''} aria-label="Select ${esc(a.titre)}">`}${a.vendu ? '<em>Sold</em>' : a.reserve ? '<em>Reserved</em>' : a.masque ? '<em>Hidden</em>' : ''}</label>
   <a href="${esc(lien(a.url))}" target="_blank" rel="noopener" title="Open on Vinted"><b>${esc(a.titre || 'Untitled')}</b></a><small>${esc([a.marque, a.taille].filter(Boolean).join(' · ')) || '&nbsp;'}</small>${etiquette() ? `<small class="dr-cpt">${esc(etiquette(a.mid))}</small>` : ''}${etiquetteStock(a)}${texteAilleurs(fiche(a)) ? `<small class="dr-cpt">${texteAilleurs(fiche(a))}</small>` : ''}
-  <div class="dr-b"><b>${euro(a.prix)}${petit(fiche(a), a.prix)}</b>${a.brouillon ? '' : `<span title="Views">${OEIL}${Number(a.vues) || 0}</span><span title="Favourites">${COEUR}${Number(a.favoris) || 0}</span>`}</div>${a.brouillon || !age(a) ? '' : `<small class="${jours(a) >= (Number(S().repostJours) || 14) ? 'vieux' : ''}">Online: ${age(a)}</small>`}</article>`;
+  <div class="dr-b"><b>${euro(a.prix)}${petit(fiche(a), a.prix)}</b>${a.brouillon ? '' : `<span title="Views">${OEIL}${Number(a.vues) || 0}</span><span title="Favourites">${COEUR}${Number(a.favoris) || 0}</span>`}</div>${a.brouillon || a.vendu || !age(a) ? '' : `<small class="${jours(a) >= (Number(S().repostJours) || 14) ? 'vieux' : ''}">Online: ${age(a)}</small>`}</article>`;
 export function dessinerDressing() {
   if ($('#tab-dressing').hidden) return; const e = etat.dressing, bl = blocage(e), z = $('#drCorps'); relire('dressing', e);
   if (bl) { z.innerHTML = bl; $('#drBarre').hidden = true; return; }
-  const nb = partie('brouillon').length; const db = doubles().length; if (vue === 'brouillon' && !nb || vue === 'double' && !db) vue = 'ligne';
-  z.innerHTML = `${souci(e)}<div class="vt-h">${nb || db ? `<span class="chips one ac-per" role="group" aria-label="Listings">${[['ligne', 'Online'], ...(nb ? [['brouillon', 'Drafts']] : []), ...(db ? [['double', 'Duplicates']] : [])].map(([k, t]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}" aria-pressed="${k === vue}">${t} ${k === 'double' ? db : partie(k).length}</button>`).join('')}</span>` : `<span class="muted">${plur(partie('ligne').length, "listing")} online</span>`}
+  const db = doubles().length, vues = VUES.filter(([k]) => k === 'ligne' || partie(k).length), nb = vues.length > 1; if (vue === 'double' ? !db : !vues.some(([k]) => k === vue)) vue = 'ligne';
+  z.innerHTML = `${souci(e)}<div class="vt-h">${nb || db ? `<span class="chips one ac-per" role="group" aria-label="Listings">${[...vues, ...(db ? [['double', 'Duplicates']] : [])].map(([k, t]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}" aria-pressed="${k === vue}">${t} ${k === 'double' ? db : partie(k).length}</button>`).join('')}</span>` : `<span class="muted">${plur(partie('ligne').length, "listing")} online</span>`}
     <input type="search" id="drQ" placeholder="Item, brand or SKU" aria-label="Search" value="${esc(cherche)}"><select id="drTri" aria-label="Sort">${Object.entries(TRIS).map(([k, [t]]) => `<option value="${k}" ${k === tri ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div id="drL"></div>`;
   liste();
 }
@@ -94,11 +100,12 @@ function rendreDoubles(z) {
   const t = plat(cherche), l = doubles().filter(g => g.some(a => plat(a.titre).includes(t)));
   z.innerHTML = l.length ? `<p class="muted">These listings look very similar. If it's the same item, select the extra one, then click “Delete”.</p>${l.map(g => `<section class="ac-c db"><div class="dr-g">${g.map(carte).join('')}</div><button type="button" class="vf-lien" data-pd="${esc(g.map(a => a.vintedId).join())}">These are different items</button></section>`).join('')}` : vide('Nothing found', 'Try another word.');
 }
+const modifiable = l => auMoins(V_MARCHE) && l.length === 1 && !l[0].brouillon && !l[0].reserve;
 function barre() {
   const b = $('#drBarre'), l = choisies(), br = l.length && l.every(a => a.brouillon), li = l.length && l.every(a => !a.brouillon); if (b.hidden !== !l.length) b.hidden = !l.length; if (!l.length) return;
-  b.innerHTML = `<b>${plur(l.length, "selected")}</b><button type="button" class="vf-lien" data-b="rien">Cancel</button><button type="button" class="vf-lien" data-b="tout">${vue === 'double' ? 'Select the oldest' : 'Select all'}</button><span></span><button type="button" class="btn rougeatre" data-b="suppr">Delete</button><button type="button" class="btn" data-b="prix">Change the price</button>${li && stockPret() && l.every(a => !a.mid) ? '<button type="button" class="btn" data-b="stock">Spare stock</button>' : ''}${li ? dispos().filter(s => l.every(a => possible(fiche(a), s))).map(s => `<button type="button" class="btn" data-b="${s}">${AILLEURS[s].nom}</button>`).join('') : ''}${br ? '<button type="button" class="btn primary" data-b="publier">Put online</button>' : li ? '<button type="button" class="btn primary" data-b="republier">Relist</button>' : ''}`;
+  b.innerHTML = `<b>${plur(l.length, "selected")}</b><button type="button" class="vf-lien" data-b="rien">Cancel</button><button type="button" class="vf-lien" data-b="tout">${vue === 'double' ? 'Select the oldest' : 'Select all'}</button><span></span><button type="button" class="btn rougeatre" data-b="suppr">Delete</button>${l.some(a => a.brouillon) ? '' : '<button type="button" class="btn" data-b="prix">Change the price</button>'}${modifiable(l) ? '<button type="button" class="btn" data-b="modifier">Edit</button>' : ''}${li && stockPret() && l.every(a => !a.mid) ? '<button type="button" class="btn" data-b="stock">Spare stock</button>' : ''}${li ? dispos().filter(s => l.every(a => possible(fiche(a), s))).map(s => `<button type="button" class="btn" data-b="${s}">${AILLEURS[s].nom}</button>`).join('') : ''}${br ? '<button type="button" class="btn primary" data-b="publier">Put online</button>' : li ? '<button type="button" class="btn primary" data-b="republier">Relist</button>' : ''}`;
 }
-const pour = a => ({ ...(a.mid ? { compte: a.mid } : {}), vintedId: a.vintedId, url: a.url, titre: a.titre, prix: a.prix, itemId: a.iceId || null, plancher: Number(a.plancher ?? fiche(a)?.fields?.prix_plancher) || 0 });
+const pour = a => ({ ...(a.mid ? { compte: a.mid } : {}), vintedId: a.vintedId, url: a.url, titre: a.titre, prix: a.prix, brouillon: !!a.brouillon, itemId: a.iceId || null, plancher: Number(a.plancher ?? fiche(a)?.fields?.prix_plancher) || 0 });
 const apercu = l => `<div class="dr-l">${l.slice(0, 6).map(a => image(a.photo)).join('')}${l.length > 6 ? `<span>+ ${l.length - 6}</span>` : ''}</div>`;
 const essai = () => S().modeTest ? '<p class="muted">Test mode is on: nothing will be published.</p>' : '';
 const fini = (r, texte, calme) => { if (!r?.ok) return toast(esc(r?.error || 'That didn\'t work. Try again.')); choix.clear(); liste(); toast(texte); if (!calme) suivre(true); };
@@ -106,7 +113,7 @@ const chips = (nom, l, v) => `<div class="chips one" data-o="${nom}" role="group
 const lier = (v, o, f) => v.$$('[data-o]').forEach(z => { z.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; o[z.dataset.o] = b.dataset.k; z.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); f?.(); }; });
 
 const republierChoisies = () => republier(choisies(), { pour, fini: (...a) => { fini(...a); suivreRetouches(() => suivre(true)); }, chips, lier, apercu, essai, fiche });
-const prixChoisis = () => changerPrix(choisies(), { pour, fini, chips, lier, fiche, garder: relis => { try { localStorage.setItem(LECT.dressing.cle, JSON.stringify({ l: etat.dressing.l, ts: etat.dressing.ts })); } catch {} if (relis) lire('dressing'); } });
+const prixChoisis = () => changerPrix(choisies(), { pour, fini, chips, lier, fiche, garder: relis => { try { localStorage.setItem(LECT.dressing.cle, JSON.stringify({ l: etat.dressing.l, v: etat.dressing.v, ts: etat.dressing.ts })); } catch {} if (relis) lire('dressing'); } });
 async function mettreEnLigne() { const l = choisies(); if (!await demander(`Put ${plur(l.length, "draft")} online?`, 'Everyone will be able to see them on Vinted.', 'Put online')) return; fini(await sendDress({ type: 'dressTaches', kind: 'publier', annonces: l.map(pour), params: {} }), 'ICE is putting your drafts online, one after the other.'); }
 async function supprimer() {
   const l = choisies(), sans = l.filter(a => !a.sauvee).length;
@@ -157,7 +164,7 @@ async function pdf(un) {
 
 const ailleurs = async s => { if (await publierSur(s, choisies().map(a => a.iceId))) { choix.clear(); liste(); } };
 export function initDressing() {
-  const B = { suite: () => { montre += 60; liste(); }, rien: () => { choix.clear(); liste(); }, tout: () => { (vue === 'double' ? doubles().flatMap(g => g.slice(1)) : filtrees()).forEach(a => choix.add(a.vintedId)); liste(); }, republier: republierChoisies, lbc: () => ailleurs('lbc'), ebay: () => ailleurs('ebay'), prix: prixChoisis, stock: () => reserve(choisies().map(a => Object.assign(a, { itemId: a.iceId || null })), pour, n => { choix.clear(); liste(); if (n) suivre(true); }), publier: mettreEnLigne, suppr: supprimer };
+  const B = { suite: () => { montre += 60; liste(); }, rien: () => { choix.clear(); liste(); }, tout: () => { (vue === 'double' ? doubles().flatMap(g => g.slice(1)) : filtrees()).forEach(a => choix.add(a.vintedId)); liste(); }, republier: republierChoisies, lbc: () => ailleurs('lbc'), ebay: () => ailleurs('ebay'), prix: prixChoisis, modifier: () => { const l = choisies(); if (modifiable(l)) modifierAnnonce(l[0], { pour, fini }); }, stock: () => reserve(choisies().map(a => Object.assign(a, { itemId: a.iceId || null })), pour, n => { choix.clear(); liste(); if (n) suivre(true); }), publier: mettreEnLigne, suppr: supprimer };
   $('#tab-dressing').onclick = e => { const b = e.target.closest('[data-b],[data-v],[data-pd]'); if (!b) return; if (b.dataset.pd) { const g = b.dataset.pd.split(',').map(id => mesAnnonces().find(a => a.vintedId === id)).filter(Boolean); pasDouble(g); g.forEach(a => choix.delete(a.vintedId)); return dessinerDressing(); } if (b.dataset.v) { vue = b.dataset.v; montre = 60; choix.clear(); return dessinerDressing(); } B[b.dataset.b] ? B[b.dataset.b]() : bouger('dressing', b.dataset.b); };
   $('#tab-dressing').addEventListener('change', e => { if (e.target.id === 'drTri') { tri = e.target.value; return liste(); } const c = e.target.closest('.dr'); if (!c) return; e.target.checked ? choix.add(c.dataset.id) : choix.delete(c.dataset.id); c.classList.toggle('on', e.target.checked); barre(); });
   $('#tab-dressing').addEventListener('input', e => { if (e.target.id === 'drQ') { cherche = e.target.value; montre = 60; liste(); } });

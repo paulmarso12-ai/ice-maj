@@ -10,7 +10,7 @@ import { urlServeur, enTetesServeur } from './serveur.js';
 const enc = new TextEncoder(), dec = new TextDecoder();
 export const PARTS = ['compte', 'dressing', 'convs', 'ventes', 'envoyer'];
 // ce qu'un autre profil peut demander à ce compte (choix du site : lire, répondre, offres, prix, supprimer, republier sans retouche)
-export const PERMISES = new Set(['dressingLire', 'convListe', 'convLire', 'offreRepondre', 'reponseEnvoyer', 'bordereauxListe', 'soldes', 'profilLire', 'profilEcrire', 'dressTaches', 'dressPlanchers', 'etatIce', 'vintedSauves', 'ventesListe', 'comptesDeposer', 'reglesRecevoir']);
+export const PERMISES = new Set(['dressingLire', 'annonceLire', 'convListe', 'convLire', 'offreRepondre', 'reponseEnvoyer', 'bordereauxListe', 'soldes', 'profilLire', 'profilEcrire', 'dressTaches', 'dressPlanchers', 'etatIce', 'vintedSauves', 'ventesListe', 'comptesDeposer', 'reglesRecevoir']);
 const CODE = /^[A-Za-z0-9_-]{43}$/;
 const DUREE_DEMANDE = 10 * 60000; // une demande plus vieille est refusée (le serveur ne peut pas la rejouer plus tard)
 

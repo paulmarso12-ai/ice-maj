@@ -4,6 +4,7 @@ import { esc, euro, plur, modal } from './v7/ui.js';
 import { sendDress } from './comptes.js';
 import { auMoins } from './dressing.js';
 import { petit, majPetit } from './benefice.js';
+import { prixPret, ficheDe, vendusConnus, vendusTexte, lireVendus } from './prix-vendus.js';
 const V_MIN = '8.3.4'; // prix minimum par article depuis le dressing
 const nb = t => Number(String(t ?? '').trim().replace(',', '.')) || 0, texte = n => n ? String(n).replace('.', ',') : '';
 const nouveau = (a, o, plancher) => {
@@ -19,7 +20,7 @@ export function changerPrix(l, { pour, fini, chips, lier, garder, fiche }) {
   const haut = seul ? `<label><span>Nouveau prix</span>${prix}</label>${avecMin ? `<label><span>Prix minimum</span>${champ(l[0])}</label>` : ''}` : chips('mode', [['pct', 'Baisser en %'], ['eur', 'Baisser en €'], ['fixe', 'Prix fixe']], 'pct') + prix;
   const v = modal({ titre: seul ? 'Changer le prix' : `Changer ${plur(l.length, 'prix', 'prix')}`, classe: 'petite dr-prix', corps: `<div class="dr-o">${haut}</div>
     <div class="dr-px${avecMin && !seul ? ' min' : ''}" id="drPx">${avecMin && !seul ? '<div class="dr-t"><span></span><small>Nouveau prix</small><small>Minimum</small></div>' : ''}${l.map(a => `<div data-l="${esc(a.vintedId)}"><span>${esc(a.titre)}</span><s>${euro(a.prix)}</s><b></b><small></small>${petit(fiche(a), a.prix)}${avecMin && !seul ? champ(a) : ''}</div>`).join('')}</div>
-    ${avecMin ? '<p class="muted">ICE ne descend jamais sous ton minimum. Les acheteurs ne le voient pas.</p>' : ''}`, pied: '<button type="button" class="btn primary" id="drGo">Enregistrer</button>' });
+    ${seul && !l[0].mid && !l[0].brouillon && prixPret() ? '<p class="muted dr-vd" id="drVd" role="status"></p>' : ''}${avecMin ? '<p class="muted">ICE ne descend jamais sous ton minimum. Les acheteurs ne le voient pas.</p>' : ''}`, pied: '<button type="button" class="btn primary" id="drGo">Enregistrer</button>' });
   // le minimum du barème dépend du prix : tant qu'on n'y touche pas, il n'empêche pas de baisser le prix
   const borne = a => !change(a) && a.plancherSource === 'bareme' ? 0 : nb(mins.get(a.vintedId));
   const change = a => nb(mins.get(a.vintedId)) !== avant.get(a.vintedId), ligne = a => v.$$('[data-l]').find(x => x.dataset.l === a.vintedId), saisie = a => v.$$('[data-min]').find(x => x.dataset.min === a.vintedId);
@@ -36,6 +37,10 @@ export function changerPrix(l, { pour, fini, chips, lier, garder, fiche }) {
   };
   lier(v, o, vu); v.$('#drV').oninput = vu; for (const i of v.$$('[data-min]')) i.oninput = () => { mins.set(i.dataset.min, i.value); vu(); };
   vu(); v.$('#drV').select();
+  if (v.$('#drVd')) { // ce que des articles semblables ont vraiment été vendus, lu sur la page Vinted de cette annonce
+    const z = v.$('#drVd'), f = ficheDe(l[0]), dire = x => { z.innerHTML = x?.n ? `${vendusTexte(x)}.` : x ? 'Vinted ne montre pas de prix vendus pour cet article.' : '<button type="button" class="vf-lien">Voir à quel prix ça s\'est vendu</button>'; const b = z.querySelector('button'); if (b) b.onclick = async () => { z.textContent = 'ICE lit les prix vendus sur Vinted…'; try { dire(await lireVendus(l[0], f)); } catch (e) { z.textContent = `${e.message}.`; } }; };
+    vendusConnus(f).then(dire);
+  }
   for (const i of [v.$('#drV'), ...v.$$('[data-min]')]) i.onkeydown = e => { if (e.key === 'Enter' && !v.$('#drGo').disabled) v.$('#drGo').click(); };
   v.$('#drGo').onclick = async e => {
     e.target.disabled = true; const m = avecMin ? l.filter(change) : [], mini = a => nb(mins.get(a.vintedId)), px = l.filter(a => nouveau(a, o, borne(a)).n !== a.prix);

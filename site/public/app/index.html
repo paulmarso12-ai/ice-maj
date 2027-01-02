@@ -12,8 +12,8 @@
 <meta name="theme-color" content="#111316">
 <script src="/p/tete-1b61c11bed5c.js"></script>
 <script src="/p/intro-5fe2a4f89a5c.js" data-intro="monte"></script>
-<link rel="stylesheet" href="/p/style-99e852350a53.css">
-<link rel="modulepreload" href="/p/ice-fr-2ecdf83c94c5.js">
+<link rel="stylesheet" href="/p/style-b416bb8670c9.css">
+<link rel="modulepreload" href="/p/ice-fr-3dc4adf42240.js">
 </head>
 <body>
 <header>
@@ -35,6 +35,7 @@
           <button data-tab="reglages">Réglages</button>
           <button data-tab="accueil">Accueil</button>
           <button data-tab="journal">Journal</button>
+          <button data-tab="prix">Prix</button>
           <button data-tab="api">API</button>
           <button data-tab="discord">Discord</button>
           <button data-tab="stock">Stock automatique</button>
@@ -219,6 +220,7 @@
     <div class="ac-h"><h1>Mon dressing</h1><button type="button" class="btn" data-b="relire" hidden>Actualiser</button></div>
     <p id="drEtat" class="dr-etat" role="status" hidden></p><div class="cp" data-copie="dressing" hidden></div><div id="drCorps"></div><div id="drBarre" class="dr-barre" hidden></div>
   </section>
+  <section id="tab-prix" hidden><h1>À quel prix ça se vend ?</h1><div id="prixCorps"></div></section>
   <section id="tab-envoyer" hidden>
     <div class="ac-h"><h1>À envoyer</h1><button type="button" class="btn" data-b="relire" hidden>Actualiser</button></div>
     <div id="enCorps"></div>
@@ -589,9 +591,9 @@
     </div>
   </article>
 </template>
-<script type="module" src="/p/ice-fr-2ecdf83c94c5.js"></script>
+<script type="module" src="/p/ice-fr-3dc4adf42240.js"></script>
 <link rel="prefetch" href="/p/tete-68e024621d38.js">
-<link rel="prefetch" href="/p/ice-en-31ef1d6c0754.js" as="script" crossorigin>
+<link rel="prefetch" href="/p/ice-en-82c1d86095a0.js" as="script" crossorigin>
 <div id="licenceLock" hidden style="position:fixed;inset:0;background:rgba(20,30,35,.92);z-index:9999;display:flex;align-items:center;justify-content:center">
   <div style="background:var(--surface);border:1px solid var(--bd);border-radius:14px;padding:28px;max-width:440px;width:90%;font-family:inherit">
     <h2 style="margin-top:0">ICE – bêta</h2>

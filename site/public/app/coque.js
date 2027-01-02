@@ -23,6 +23,7 @@ import { voirCredit } from './credit.js';
 import { installerApp, initInstallerApp } from './installer-app.js';
 import { initRecuperer } from './recuperer.js';
 import { initDressing, ouvrirDressing, ouvrirEnvoyer, auMoins } from './dressing.js';
+import { ouvrirPrix, majPrix } from './prix-vendus.js';
 const depart = location.hash, site = window.iceSite, $ = s => document.querySelector(s);
 const ZIP = 'https://raw.githubusercontent.com/paulmarso12-ai/ice-maj/main/ice-vinted.zip';
 // Quand Google aura accepté ICE : mettre ici l'adresse du Chrome Web Store, et tous les boutons « Installer » y mènent
@@ -36,6 +37,7 @@ TR.api = '<path d="M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/>';
 const NAV = {
   accueil: '<path d="M4 11 12 4.5 20 11v8.5h-5.5V14h-5v5.5H4z"/>', lots: '<path d="M4 8.5 12 4.5l8 4v7l-8 4-8-4z"/><path d="M4 8.5l8 4 8-4M12 12.5v7"/>',
   dressing: '<path d="M12 8.5V7a2 2 0 1 1 2-2M12 8.5 3.5 15.5h17z"/><path d="M6.5 15.5v4h11v-4"/>', envoyer: '<path d="M3.5 6.5h10.5v10H3.5zM14 10h3.5l3 3.2v3.3H14"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  prix: '<path d="M12 4.5h7.5V12l-8 8L4 12.5z"/><circle cx="15.8" cy="8.2" r="1.3"/>',
   suivi: '<path d="M5 19.5V11M12 19.5v-15M19 19.5V8"/>', messages: '<path d="M4.5 5.5h15v10.5H11l-4 3.5V16H4.5z"/>',
   journal: '<rect x="4.5" y="5.5" width="15" height="14" rx="2"/><path d="M4.5 10h15M8.5 3.5v4M15.5 3.5v4"/>', recap: '<path d="M4.5 16.5 9.5 11l3.5 3.5 6.5-7.5"/><path d="M15 7h4.5v4.5"/>',
   reglages: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
@@ -45,9 +47,9 @@ const onglet = h => () => { $('#brand').click(); $(`#htabs [data-h="${h}"]`).cli
 const section = t => () => $(`nav button[data-tab="${t}"]`).click();
 const reglage = id => () => { section('reglages')(); $(`#rgNav a[data-go="${id}"]`)?.click(); };
 // Les pages du menu ; sur téléphone, celles de RANGE et de COMPTE sont rangées sous le compte
-const HAUT = [['accueil', 'Accueil', () => { section('accueil')(); history.replaceState(null, '', '#accueil'); dessinerArgent(); }], ['lots', 'Mes lots', onglet('lots')], ['dressing', 'Mon dressing', () => { section('dressing')(); ouvrirDressing(); }], ['envoyer', 'À envoyer', () => { section('envoyer')(); ouvrirEnvoyer(); }], ['suivi', 'Ventes', () => { section('suivi')(); dessinerArgent(); }], ['messages', 'Messages', () => discussionsPretes() ? voirDiscussions() : reglage('rgPourToi')()]];
+const HAUT = [['accueil', 'Accueil', () => { section('accueil')(); history.replaceState(null, '', '#accueil'); dessinerArgent(); }], ['lots', 'Mes lots', onglet('lots')], ['dressing', 'Mon dressing', () => { section('dressing')(); ouvrirDressing(); }], ['envoyer', 'À envoyer', () => { section('envoyer')(); ouvrirEnvoyer(); }], ['suivi', 'Ventes', () => { section('suivi')(); dessinerArgent(); }], ['prix', 'Prix', () => { section('prix')(); ouvrirPrix(); }], ['messages', 'Messages', () => discussionsPretes() ? voirDiscussions() : reglage('rgPourToi')()]];
 const voirDiscussions = () => { section('discussions')(); ouvrirDiscussions(); };
-const RANGE = ['dressing', 'envoyer'];
+const RANGE = ['dressing', 'envoyer', 'prix'];
 const COMPTE = [
   ...HAUT.filter(x => RANGE.includes(x[0])),
   ['reglages', 'Réglages', () => COTE.reglages[0][1][0][3]()],
@@ -112,7 +114,7 @@ const marquer = () => {
   nav.querySelectorAll('[data-c]').forEach(b => allumer(b, b.dataset.c === ou));
   if ($('#vLot').hidden) document.body.classList.remove('lot-options');
   document.querySelectorAll('[data-m]').forEach(b => allumer(b, b.dataset.m === haut));
-  majPreparer(); dessinerApercu(); dessinerChoix();
+  majPreparer(); dessinerApercu(); dessinerChoix(); majPrix();
 };
 const allumer = (b, o) => { b.classList.toggle('on', o); o ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); };
 

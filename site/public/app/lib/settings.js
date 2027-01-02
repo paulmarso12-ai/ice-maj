@@ -78,6 +78,7 @@ Réduction possible si achat de plusieurs articles (lot).`,
   // ---- v8.9.6 : « Demander plus de temps » (À envoyer) : 3 ou 5 jours ouvrés de plus, si l'acheteur accepte. ----
   // prolongerAuto : la veille de la date limite, ICE fait la demande tout seul (une fois par vente). Éteinte par défaut.
   prixMarche: true, // v8.9.7 : prix conseillé d'après les annonces semblables de Vinted (lecture seule), tes prix habituels passent avant
+  prixVendus: true, // v8.9.8 : tient compte des prix vraiment vendus que Vinted montre sur la page de l'annonce (lecture seule)
   prolongerAuto: false,
   prolongerJours: 3,
   prolongerMessage: 'Bonjour, j\'ai besoin d\'un peu plus de temps pour envoyer votre colis. Merci beaucoup pour votre patience !',

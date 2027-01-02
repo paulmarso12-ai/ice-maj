@@ -7,6 +7,7 @@ import { C, S, sauver, majLot, lotActuel, itemsDe, pret, photosDe, etape } from 
 import { defautDe } from '../ajouts.js';
 import { lireAilleurs, casesPublier, publierSur } from '../ailleurs.js';
 import { modal, esc, euro, heure, plur, send, toast } from './ui.js';
+import { V_MARCHE, auMoins } from '../dressing.js';
 
 const X = () => C.ctx;
 
@@ -61,6 +62,9 @@ async function etapeEnvoi(lot, tous) {
   const reste = itemsDe(lot.id).filter(i => ['trancher', 'analyse'].includes(etape(i))).length;
   const o = { ou: st.publierEn || 'ligne', esp: st.pubEspacement ?? 3, jour: Number(st.pubJour) || Number(st.maxParJour) || 10, h: st.pubHeures || '' };
   const PLAGES = [['', 'À toute heure'], ['9-21', '9 h à 21 h'], ['18-22', '18 h à 22 h']], plage = () => o.h ? o.h.split('-').map(Number) : null;
+  const a = (j, h) => { const d = new Date(); d.setDate(d.getDate() + j); d.setHours(h, 0, 0, 0); return d.getTime(); }, PREM = enCours || S().modeTest || !auMoins(V_MARCHE) ? [] : [['', 'Tout de suite'], ...(Date.now() < a(0, 18) - 6e5 ? [['soir', 'Ce soir, 18 h']] : []), ['demain', 'Demain, 9 h'], ['choix', 'Autre']]; o.d = '';
+  const local = t => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  const debut = () => o.d === 'soir' ? a(0, 18) : o.d === 'demain' ? a(1, 9) : o.d === 'choix' ? new Date(v.$('#pubD').value).getTime() || 0 : 0, mauvaise = () => o.d === 'choix' && !(debut() > Date.now() && debut() < Date.now() + 8 * 864e5);
   const parJour = [...new Set([5, 10, 15, 20, o.jour])].sort((a, b) => a - b);
   const sel = new Set((prets.length > 1 ? prets.filter(i => !photosAFaire(i)) : prets).map(i => i.id));
   const min = Math.max(1, Number(st.delaiMin) || 3), max = Math.max(min, Number(st.delaiMax) || 8);
@@ -69,7 +73,7 @@ async function etapeEnvoi(lot, tous) {
       ${cv ? `<div class="compte"><span class="av">${esc((cv.login || '?')[0].toUpperCase())}</span><div><b>@${esc(cv.login || cv.id)}</b><div class="${frais ? 'ok' : 'warn'}">${frais ? '● Connecté' : '○ Vu ' + new Date(cv.ts).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' : vérifie sur vinted.fr que c\'est bien ce compte'}</div></div></div>` : '<div class="warn">Aucun compte Vinted vu par ICE. Ouvre <a href="https://www.vinted.fr" target="_blank">vinted.fr</a> et connecte-toi avant de publier.</div>'}
 </div>
     ${autres.length ? casesPublier(st) : ''}<details class="pub-opt"><summary>Options <span class="muted" id="pubOpt"></span></summary><div class="pub-sec"><div class="lbl">Où</div><div class="chips one" data-o="ou"><button type="button" data-v="ligne">En ligne</button><button type="button" data-v="brouillon">Brouillon</button></div><p class="muted" id="pubOuTxt"></p></div>
-    <div class="pub-sec"><div class="lbl">Une annonce toutes les</div><div class="chips one" data-o="esp">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n} min</button>`).join('')}<button type="button" data-v="0">Au hasard (${min} à ${max} min)</button></div></div><div class="pub-sec"><div class="lbl">Au plus par jour</div><div class="chips one" data-o="jour">${parJour.map(n => `<button type="button" data-v="${n}">${n}</button>`).join('')}</div></div><div class="pub-sec"><div class="lbl">Entre</div><div class="chips one" data-o="h">${PLAGES.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div></div></details><p id="pubEta"></p>
+    <div class="pub-sec"><div class="lbl">Une annonce toutes les</div><div class="chips one" data-o="esp">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}">${n} min</button>`).join('')}<button type="button" data-v="0">Au hasard (${min} à ${max} min)</button></div></div><div class="pub-sec"><div class="lbl">Au plus par jour</div><div class="chips one" data-o="jour">${parJour.map(n => `<button type="button" data-v="${n}">${n}</button>`).join('')}</div></div><div class="pub-sec"><div class="lbl">Entre</div><div class="chips one" data-o="h">${PLAGES.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('')}</div></div></details>${PREM.length ? `<div class="pub-sec"><div class="lbl">Première annonce</div><div class="chips one" data-o="d">${PREM.map(([k, t]) => `<button type="button" data-v="${k}">${t}</button>`).join('')}</div> <input type="datetime-local" id="pubD" aria-label="Date et heure de la première annonce" hidden></div>` : ''}<p id="pubEta"></p>
     <div class="pub-sec"><div class="lbl">Annonces <span id="pubNb"></span> <a href="#" id="pubTout" class="muted">tout cocher / décocher</a><span class="bn" id="pubBn"></span></div>
       <div class="pub-liste">${prets.map(i => { const p = photosDe(i).find(x => !x.masquee); return `<label class="pl"><input type="checkbox" data-id="${esc(i.id)}" ${sel.has(i.id) ? 'checked' : ''}>${p ? `<img src="${X().thumbUrl(p)}" alt="">` : '<span class="ph0"></span>'}<span class="t">${esc(i.fields.titre || '')}<small class="muted">${esc([i.fields.taille_fr || i.fields.taille, i.fields.etat].filter(Boolean).join(' · '))}${i.reposts ? ' · republication' : ''}</small>${photosAFaire(i) ? '<small class="q">Il manque sa photo faite par ICE. Coche-la pour ne pas attendre.</small>' : ''}${i.tranche ? '' : rappels(i).map(x => `<small class="q">${esc(x)}</small>`).join('')}${defautDe(i) ? `<small class="def">Défaut : ${esc(defautDe(i))}</small>` : ''}</span><b>${euro(i.fields.prix_conseille)}${petit(i, Number(i.fields.prix_conseille))}</b></label>`; }).join('')}</div></div>
     ${st.modeTest ? `<div class="warn"><b>Mode test activé</b> : ICE remplit la 1re annonce dans un onglet Vinted SANS la publier, pour que tu vérifies. <button type="button" class="btn" id="pubSansTest">Désactiver le mode test</button></div>` : ''}
@@ -82,12 +86,13 @@ async function etapeEnvoi(lot, tous) {
     const n = sel.size, tot = prets.filter(i => sel.has(i.id)).reduce((a, i) => a + (Number(i.fields.prix_conseille) || 0), 0);
     v.$('#pubOpt').textContent = `${o.ou === 'brouillon' ? 'en brouillon' : 'en ligne'}, une toutes les ${o.esp || `${min} à ${max}`} min, ${o.jour} par jour au plus${o.h ? `, de ${o.h.replace('-', ' h à ')} h` : ''}`; v.$('#pubNb').textContent = `(${n} · ${euro(tot)})`; v.$('#pubBn').textContent = prevuTotal(prets.filter(i => sel.has(i.id)), i => Number(i.fields.prix_conseille));
     const pas = (o.esp > 0 ? o.esp : (min + max) / 2) + 1.2; // + le temps de remplir le formulaire
-    const { fin, auj } = finFile(n, { pas, jour: o.jour, deja: Number(jour?.count) || 0, plage: plage() }), H = plage(), quandJ = H ? `entre ${H[0]} h et ${H[1]} h` : 'à partir de 8 h';
-    v.$('#pubEta').innerHTML = !n ? '' : S().modeTest ? 'Mode test : 1 annonce remplie sans publication.' : auj === n ? `${plur(n, 'annonce')} · fin estimée vers <b>${heure(fin)}</b>. Garde Chrome ouvert.`
+    const { fin, auj } = finFile(n, { pas, jour: o.jour, deja: Number(jour?.count) || 0, plage: plage(), depuis: Math.max(Date.now(), debut() || 0) }), H = plage(), quandJ = H ? `entre ${H[0]} h et ${H[1]} h` : 'à partir de 8 h';
+    const D = debut(), P = v.$('#pubD'); if (P) { P.hidden = o.d !== 'choix'; P.min = local(Date.now()); P.max = local(Date.now() + 8 * 864e5); }
+    v.$('#pubEta').innerHTML = !n ? '' : mauvaise() ? 'Choisis une heure à venir, dans les 8 jours.' : D ? `La première part <b>${new Date(D).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b> à <b>${heure(D)}</b>, la dernière vers <b>${heure(fin)}</b>${new Date(fin).toDateString() === new Date(D).toDateString() ? '' : ` ${new Date(fin).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`}. Chrome doit être ouvert à ce moment-là.` : S().modeTest ? 'Mode test : 1 annonce remplie sans publication.' : auj === n ? `${plur(n, 'annonce')} · fin estimée vers <b>${heure(fin)}</b>. Garde Chrome ouvert.`
       : `${auj ? `<b>${auj}</b> aujourd'hui, puis ${o.jour} par jour` : `Rien de plus aujourd'hui, puis ${o.jour} par jour`} au plus, ${quandJ}. Tout sera en ligne <b>${new Date(fin).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b>.`;
-    const go = v.$('#pubGo'); go.disabled = !n; go.textContent = S().modeTest ? 'Lancer le test (1 annonce) →' : `${o.ou === 'brouillon' ? 'Envoyer' : 'Publier'} ${plur(n, 'annonce')} →`;
+    const go = v.$('#pubGo'); go.disabled = !n || mauvaise(); go.textContent = S().modeTest ? 'Lancer le test (1 annonce) →' : `${o.ou === 'brouillon' ? 'Envoyer' : 'Publier'} ${plur(n, 'annonce')} →`;
   };
-  v.$$('[data-o]').forEach(c => c.onclick = e => { const b = e.target.closest('button'); if (!b) return; o[c.dataset.o] = !['ou', 'h'].includes(c.dataset.o) ? Number(b.dataset.v) : b.dataset.v; maj(); });
+  v.$$('[data-o]').forEach(c => c.onclick = e => { const b = e.target.closest('button'); if (!b) return; o[c.dataset.o] = !['ou', 'h', 'd'].includes(c.dataset.o) ? Number(b.dataset.v) : b.dataset.v; maj(); });
   v.$$('.pub-liste input').forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.id) : sel.delete(c.dataset.id); maj(); });
   v.$('#pubTout').onclick = e => { e.preventDefault(); const tous = sel.size < prets.length; v.$$('.pub-liste input').forEach(c => { c.checked = tous; tous ? sel.add(c.dataset.id) : sel.delete(c.dataset.id); }); maj(); };
   v.$('#pubSansTest')?.addEventListener('click', async e => { await sauver({ modeTest: false }); e.target.closest('.warn').remove(); toast('Mode test désactivé : les annonces seront vraiment publiées.'); maj(); });
@@ -97,13 +102,14 @@ async function etapeEnvoi(lot, tous) {
     for (const i of choisies) { i.status = 'prete'; i.tranche = true; i.publierEn = o.ou; await X().db.put('items', i); }
     await sauver({ pubEspacement: o.esp, publierEn: o.ou, pubJour: o.jour, pubHeures: o.h });
     const ids = (S().modeTest ? choisies.slice(0, 1) : choisies).map(i => i.id);
-    const qn = (await send({ type: 'queueStatus' }))?.queue; const r = enCours || qn?.running || qn?.current ? await send({ type: 'queueAjouter', itemIds: ids, parJour: o.jour, heures: plage() }) : await send({ type: 'queueStart', itemIds: ids, espacement: o.esp, lotId: lot.id, publierEn: o.ou, parJour: o.jour, heures: plage() });
+    const qn = (await send({ type: 'queueStatus' }))?.queue; const r = enCours || qn?.running || qn?.current ? await send({ type: 'queueAjouter', itemIds: ids, parJour: o.jour, heures: plage() }) : await send({ type: 'queueStart', itemIds: ids, espacement: o.esp, lotId: lot.id, publierEn: o.ou, parJour: o.jour, heures: plage(), debut: debut() });
     if (r?.error) throw new Error(r.error);
     await sansAttendre(ids);
     const aussi = v.$$('[data-aussi]').filter(x => x.checked).map(x => x.dataset.aussi); if (autres.length) await sauver({ ...(autres.includes('lbc') ? { pubLbc: aussi.includes('lbc') } : {}), ...(autres.includes('ebay') ? { pubEbay: aussi.includes('ebay') } : {}) });
     v.fermer(); await X().load(); if (aussi.length) setTimeout(async () => { for (const s of aussi) await publierSur(s, ids); }, 1500);
-    toast(S().modeTest ? 'Test lancé : regarde l\'onglet Vinted qui s\'ouvre (rien n\'est publié).' : enCours ? `${plur(ids.length, 'annonce ajoutée', 'annonces ajoutées')} à la file.` : `C'est parti : ${plur(ids.length, 'annonce')} ${o.ou === 'brouillon' ? 'en brouillon' : 'en ligne'}, une toutes les ${o.esp || `${min} à ${max}`} min.`);
+    toast(S().modeTest ? 'Test lancé : regarde l\'onglet Vinted qui s\'ouvre (rien n\'est publié).' : enCours ? `${plur(ids.length, 'annonce ajoutée', 'annonces ajoutées')} à la file.` : debut() ? `C'est noté : la première annonce part à ${heure(debut())}. Chrome doit être ouvert.` : `C'est parti : ${plur(ids.length, 'annonce')} ${o.ou === 'brouillon' ? 'en brouillon' : 'en ligne'}, une toutes les ${o.esp || `${min} à ${max}`} min.`);
   });
+  v.$('#pubD')?.addEventListener('input', maj);
   maj();
 }
 
@@ -124,7 +130,7 @@ export async function majBanniere(q) {
   const actif = q.running || q.current;
   if (actif) {
     const done = q.done || 0, total = Math.max(q.total || 0, done + (q.ids?.length || 0) + (q.current ? 1 : 0));
-    const l2 = q.current ? `en cours : « ${esc(q.current.titre || 'annonce')} »` : q.pauseJusqua > now ? `⏸ limite du jour atteinte : reprise ${new Date(q.pauseJusqua).toDateString() === new Date().toDateString() ? 'aujourd\'hui' : 'demain'} vers ${heure(q.pauseJusqua)}` : q.nextAt > now ? `prochaine vers ${heure(q.nextAt)}` : 'démarrage…';
+    const l2 = q.current ? `en cours : « ${esc(q.current.titre || 'annonce')} »` : q.debut > now ? `la première part ${new Date(q.debut).toDateString() === new Date().toDateString() ? 'à' : 'le ' + new Date(q.debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à'} ${heure(q.debut)}` : q.pauseJusqua > now ? `⏸ limite du jour atteinte : reprise ${new Date(q.pauseJusqua).toDateString() === new Date().toDateString() ? 'aujourd\'hui' : 'demain'} vers ${heure(q.pauseJusqua)}` : q.nextAt > now ? `prochaine vers ${heure(q.nextAt)}` : 'démarrage…';
     b.hidden = false; b.className = 'pb actif';
     const cote = q.miseDeCote?.length ? ` · <span class="warn">${plur(q.miseDeCote.length, 'mise de côté', 'mises de côté')}</span>` : '';
     b.innerHTML = `${cube(total ? done / total : 0)}<div class="pb-l"><b>Publication en cours</b> · ${done}/${total} · ${l2}${cote}${S().modeTest ? ' · <span class="warn">mode test</span>' : ''}</div><button type="button" class="btn" id="pbStop">⏹ Arrêter</button>`;
