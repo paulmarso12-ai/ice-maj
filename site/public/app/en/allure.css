@@ -276,3 +276,6 @@ body:not(.prix-pret) [data-m="prix"]{display:none!important}
 .pv-l{display:flex;gap:20px;padding:12px 0;border-top:1px solid var(--bd-2);font-size:14px}.pv-l>span{flex:0 0 190px;color:var(--mut)}.pv-l small{display:block;margin-top:2px;color:var(--mut);font-size:12.5px}.pv-s{display:flex;align-items:center;gap:14px;margin:0 0 12px}.pv-s .btn{flex:none}.pv-o{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}#pubD{margin-top:8px}#pubD[hidden]{display:none}
 @media(max-width:760px){.pv-f{grid-template-columns:1fr 1fr}.pv-f .chips,.pv-f .btn{grid-column:1/-1;justify-self:stretch}.pv-l{flex-direction:column;gap:4px}.pv-l>span{flex:none}.pv-s{flex-direction:column;align-items:stretch}}
 .pv-o input{width:18px!important;height:18px;flex:none;margin:0}.pv-c>.pv-l:first-child{border-top:0;padding-top:0}
+
+/* réglage pas encore disponible */
+#rg24{margin-top:20px}#rg24 .rg-r{cursor:default}#rg24 .rg-t b{color:var(--mut)}.rg-bientot{flex:none;padding:4px 12px;border:1px solid var(--bd-2);border-radius:99px;color:var(--mut);font-size:13px}
