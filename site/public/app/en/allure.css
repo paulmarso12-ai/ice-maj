@@ -279,3 +279,8 @@ body:not(.prix-pret) [data-m="prix"]{display:none!important}
 
 /* réglage pas encore disponible */
 #rg24{margin-top:20px}#rg24 .rg-r{cursor:default}#rg24 .rg-t b{color:var(--mut)}.rg-bientot{flex:none;padding:4px 12px;border:1px solid var(--bd-2);border-radius:99px;color:var(--mut);font-size:13px}
+
+/* comptes connectés par token */
+.ct-avis,.ct-err{margin:14px 0;padding:12px 16px;border:1px solid var(--q,#e0a100);border-radius:10px;line-height:1.5}.ct-avis p,.ct-err p{margin:4px 0 0}.ct-err{border-color:var(--err,#e5484d)}
+.ct-m .etapes kbd,.ct-m .etapes code{padding:1px 6px;border:1px solid var(--bd);border-radius:5px;font-size:.92em}.ct-m label{display:block;margin-top:14px}.ct-m :is(input,select){display:block;width:100%;box-sizing:border-box;margin-top:6px}
+#comptesToken .rg-t small{display:block}#comptesToken .pt:not(.ok){background:var(--q,#e0a100)}.ct-j p{display:flex;gap:12px;flex-wrap:wrap;margin:0;padding:8px 0;border-top:1px solid var(--bd-2)}.ct-j small{margin-left:auto;color:var(--mut)}.ct-j time{color:var(--mut)}

@@ -1,4 +1,5 @@
 // Site ICE : barre du haut, menus, état du lien avec l'extension, fenêtre d'installation.
+import { initComptesToken } from './comptes-token.js';
 import { initPrets } from './prets.js';
 import { initComptes, dessinerChoix } from './comptes.js';
 import { initProxy } from './proxy.js';
@@ -135,7 +136,7 @@ export function initCoque() {
   deroulant(l.firstChild, l.lastChild, () => { [...l.querySelectorAll('[data-i]')].find(b => /d'origine|original photos/.test(b.textContent)).hidden = !photosIADuLot(lotActuel()?.id).length; });
   const n = document.createElement('nav'); n.id = 'cote'; n.setAttribute('aria-label', 'Sections'); $('main').prepend(n);
   n.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; COTE[n.dataset.c].flatMap(x => x[1]).find(x => x[0] === b.dataset.c)[3](); scrollTo(0, 0); marquer(); });
-  comptes(); initPreparer(); initPrets(); initPortees(); initDoubles(); initAidePanneau(); initArgent(); initJournal(); initApercu(); initMiseAJour(); initDressing(); initDiscussions(); initComptes(); initInstallerApp(); initProxy(); initApi(); initDiscord(); initStock(); addEventListener('ice-api', marquer); initRecuperer().catch(console.error); initPassage().catch(console.error);
+  comptes(); initPreparer(); initPrets(); initPortees(); initDoubles(); initAidePanneau(); initArgent(); initJournal(); initApercu(); initMiseAJour(); initDressing(); initDiscussions(); initComptes(); initComptesToken($('#mesComptes') || $('#carteCompte')); initInstallerApp(); initProxy(); initApi(); initDiscord(); initStock(); addEventListener('ice-api', marquer); initRecuperer().catch(console.error); initPassage().catch(console.error);
   new MutationObserver(m => { if (m.some(x => !x.target.closest('#choixCompte,#mesComptes,#cote,#lotQ,#uploadBar,#apercu'))) marquer(); }).observe($('main'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });
   marquer(); etatLien(); if (site.ext) suivreProfil();
   addEventListener('ice-installer', installer);
