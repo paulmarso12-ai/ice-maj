@@ -11,8 +11,8 @@ sessions, rates = {}, {}   # jeton -> fin ; adresse -> heures des essais ratés
 h = lambda t: hashlib.sha256(t.encode()).digest()
 PAGE = '''<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport content="width=device-width"><title>ICE</title>
 <style>body{font:16px system-ui;display:grid;place-items:center;height:90vh;margin:0;color:#111}form{display:grid;gap:12px;width:280px}input,button{font:inherit;padding:10px;border:1px solid #bbb}button{background:#111;color:#fff;border:0}</style>
-<form method=post action=/entrer><b>Écran du serveur ICE</b>%s<input type=password name=code autofocus autocomplete=current-password placeholder="Mot de passe"><button>Entrer</button></form>'''
-def page(msg='', st=200): return web.Response(text=PAGE % (f'<span>{msg}</span>' if msg else ''), content_type='text/html', status=st)
+<form method=post action=/entrer><b>Écran du serveur ICE</b>%s<input type=hidden name=vers value="%s"><input type=password name=code autofocus autocomplete=current-password placeholder="Mot de passe"><button>Entrer</button></form>'''
+def page(msg='', st=200, vers=''): return web.Response(text=PAGE % (f'<span>{msg}</span>' if msg else '', 'envoyer' if vers == 'envoyer' else ''), content_type='text/html', status=st)
 def valide(r): return sessions.get(r.cookies.get(NOM, ''), 0) > time.time()
 def bloque(ip):
     """Mot de passe court permis, donc peu d'essais : par adresse 5 par heure ; toutes adresses réunies 10 par heure et 30 par jour."""
@@ -37,13 +37,13 @@ async def entrer(r):
     ip = r.headers.get('X-Real-IP') or r.remote
     if not OUVERT: return page('Écran fermé.', 503)
     if bloque(ip): return page('Trop d’essais. Réessaie dans une heure.', 429)
-    code = str((await r.post()).get('code', ''))
+    f = await r.post(); code = str(f.get('code', '')); vers = str(f.get('vers', ''))
     if bloque(ip): return page('Trop d’essais. Réessaie dans une heure.', 429)
     if not hmac.compare_digest(h(code), h(CODE)):
-        rates.setdefault(ip, []).append(time.time()); print('porte : mot de passe refusé', flush=True); await asyncio.sleep(1); return page('Mot de passe refusé.', 401)
+        rates.setdefault(ip, []).append(time.time()); print('porte : mot de passe refusé', flush=True); await asyncio.sleep(1); return page('Mot de passe refusé.', 401, vers)
     for k in [k for k, f in sessions.items() if f < time.time()]: del sessions[k]
     j = secrets.token_urlsafe(32); sessions[j] = time.time() + DUREE; print('porte : écran ouvert pour 1 heure au plus', flush=True)
-    rep = web.HTTPFound('/'); rep.set_cookie(NOM, j, max_age=DUREE, secure=True, httponly=True, samesite='Strict', path='/'); raise rep
+    rep = web.HTTPFound('/envoyer' if vers == 'envoyer' else '/'); rep.set_cookie(NOM, j, max_age=DUREE, secure=True, httponly=True, samesite='Strict', path='/'); raise rep
 async def fichiers(r):
     if not valide(r): raise web.HTTPFound('/')
     f = os.path.realpath(os.path.join(NOVNC, r.match_info['f']))
@@ -65,7 +65,49 @@ async def ws(r):
     await asyncio.wait(ts, timeout=max(0, fin - time.time()), return_when=asyncio.FIRST_COMPLETED)
     for t in ts: t.cancel()
     await asyncio.gather(*ts, return_exceptions=True); ecr.close(); await w.close(); return w
+# Envoi de la sauvegarde d'ICE (ordinateur -> serveur). Tout ce qui agit seul est éteint dans la copie, avant le départ.
+DEPOT = '/data/envoi'; FINAL = 'sauvegarde-ICE.json'; MAXI = 2 * 2**30; MORCEAU = 4 * 2**20; envoi = {'jeton': '', 'n': 0, 'taille': 0}
+ENVOYER = '''<!doctype html><html lang=fr translate=no><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Envoyer ma sauvegarde</title>
+<style>body{font:16px/1.5 system-ui;max-width:520px;margin:60px auto;padding:0 20px;color:#111}label{display:inline-block;background:#111;color:#fff;padding:10px 18px;cursor:pointer}#m{margin-top:20px;white-space:pre-line}</style>
+<h1>Envoyer ma sauvegarde ICE</h1><p>Choisis le fichier « ice-sauvegarde-… » de ton Mac. Les envois automatiques et la republication sont éteints dans la copie.</p>
+<label>Choisir le fichier<input type=file id=f accept=".json,application/json" hidden></label><div id=m role=status></div>
+<script>
+const COUPE = ['envoiAuto','autoFavoris','autoPostVente','autoAvis','autoReponses','autoAccepter','negoAuto','relanceAuto','convientPasAuto','reponsesPrix','reponseAttente','photoPorteeConv','repostAuto','baisseAuto','autoChaine','autoGemini','sauvegardeVintedAuto','sauvegardeAuto','notifVentes','notifOffres','notifPourToi'];
+const m = document.getElementById('m'), f = document.getElementById('f');
+f.onchange = async () => {
+  const x = f.files[0]; f.value = ''; if (!x) return;
+  try {
+    m.textContent = 'Lecture du fichier…';
+    const d = JSON.parse(await x.text()); if (!d.ice || !Array.isArray(d.items)) throw new Error('ce fichier n’est pas une sauvegarde ICE');
+    const r = d.reglages = d.reglages || {}; for (const k of COUPE) r[k] = false; r.stockAuto = { ...(r.stockAuto || {}), actif: false };
+    const b = new Blob([JSON.stringify(d)]), T = %d, N = Math.ceil(b.size / T), j = crypto.randomUUID();
+    for (let n = 0; n < N; n++) {
+      const q = await fetch('/depot?j=' + j + '&n=' + n + '&fin=' + (n === N - 1 ? 1 : 0), { method: 'POST', body: b.slice(n * T, (n + 1) * T) });
+      if (!q.ok) throw new Error(q.status === 403 ? 'l’heure est passée, recharge la page' : 'envoi coupé (' + q.status + '), recommence');
+      m.textContent = 'Envoi : ' + Math.round((n + 1) / N * 100) + ' %%';
+    }
+    m.textContent = '✓ Envoyé : ' + d.items.length + ' annonces, ' + (d.photos || []).length + ' photos.\\nTu peux retourner sur l’écran du serveur.';
+  } catch (e) { m.textContent = '✗ ' + e.message; }
+};
+</script>''' % MORCEAU
+async def envoyer(r):
+    if not OUVERT: return page(f'Écran fermé : {REFUS}.', 503)
+    return web.Response(text=ENVOYER, content_type='text/html') if valide(r) else page(vers='envoyer')
+async def depot(r):
+    if not valide(r) or r.headers.get('Origin', '').split('://')[-1] != r.host: raise web.HTTPForbidden()
+    j, n = r.query.get('j', ''), r.query.get('n', ''); tmp = f'{DEPOT}/en-cours'
+    if n == '0': envoi.update(jeton=j, n=0, taille=0)
+    if not j or j != envoi['jeton'] or n != str(envoi['n']): raise web.HTTPConflict()
+    d = bytearray()
+    async for c in r.content.iter_chunked(65536):
+        d += c
+        if len(d) > MORCEAU: raise web.HTTPRequestEntityTooLarge(MORCEAU, len(d))
+    if envoi['taille'] + len(d) > MAXI or n != str(envoi['n']): raise web.HTTPRequestEntityTooLarge(MAXI, MAXI + 1)
+    with open(tmp, 'wb' if n == '0' else 'ab') as f: f.write(d)
+    envoi['n'] += 1; envoi['taille'] += len(d)
+    if r.query.get('fin') == '1': os.chmod(tmp, 0o640); os.replace(tmp, f'{DEPOT}/{FINAL}'); envoi['jeton'] = ''; print('porte : sauvegarde reçue', flush=True)
+    return web.Response(text='ok')
 async def sante(r): return web.Response(text='ok')
 app = web.Application(middlewares=[entetes], client_max_size=4096)
-app.add_routes([web.get('/', accueil), web.post('/entrer', entrer), web.get('/ecran/{f:.+}', fichiers), web.get('/ws', ws), web.get('/sante', sante)])
+app.add_routes([web.get('/', accueil), web.post('/entrer', entrer), web.get('/ecran/{f:.+}', fichiers), web.get('/ws', ws), web.get('/envoyer', envoyer), web.post('/depot', depot), web.get('/sante', sante)])
 web.run_app(app, host=None, port=PORT, access_log=None, print=None)

@@ -4,6 +4,8 @@ set -u; umask 022; rm -f /run/fin
 R=/etc/opt/chrome/policies/managed/ice.json; CODE="${ICE_CODE:-}"; PORT="${PORT:-8080}"; unset ICE_CODE
 mountpoint -q /data || [ "${ICE_ESSAI:-}" = 1 ] || { echo "✗ Il manque le volume /data : sans lui, tout serait perdu au redémarrage. Arrêt."; exit 1; }
 install -d -m 755 /data /data/ice /data/ice/depot; install -d -m 700 /data/ice/secret; install -d -m 700 -o ice -g ice /data/chrome
+install -d -m 2750 -o porte -g porte /data/envoi; find /data/envoi -type f -mmin +1440 -delete   # sauvegarde envoyée du Mac : gardée un jour
+ln -sfn /data/envoi/sauvegarde-ICE.json /home/ice/sauvegarde-ICE.json   # le sélecteur de fichier de Chrome s'ouvre ici
 install -d -m 2750 -o ice -g porte /run/ice; install -d -m 1777 /tmp/.X11-unix
 [ -s /data/ice/secret/ice.pem ] || (umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /data/ice/secret/ice.pem 2>/dev/null)
 openssl pkey -in /data/ice/secret/ice.pem -pubout -outform DER | sha256sum | head -c 32 | tr 0-9a-f a-p > /data/ice/identifiant
@@ -24,7 +26,9 @@ boucle ice /opt/ice/bin/ice-ecran 2>/dev/null &
 boucle porte &
 boucle ice /opt/ice/bin/ice-chrome 2>/dev/null &
 ( [ -d /data/chrome/Default/Sync\ Extension\ Settings ] || [ -f /data/ice/deja ] || { sleep 40; pkill -TERM -u ice -x chrome; touch /data/ice/deja; }   # 1er démarrage : on rouvre les pages avec ICE installé
-  H=$(date +%F); while :; do sleep $((3000 + RANDOM % 600)); ice_maj
+  H=$(date +%F); while :; do sleep $((3000 + RANDOM % 600)); find /data/envoi -type f -mmin +1440 -delete; V=$(cat /data/ice/version); ice_maj
+    # nouvelle version : les pages déjà ouvertes parlent encore à l'ancienne (« Vinted ne répond pas »), on rouvre Chrome
+    [ "$V" = "$(cat /data/ice/version)" ] || { sleep 30; echo "ICE mis à jour : Chrome se rouvre"; pkill -TERM -u ice -x chrome; }
     if [ "$(date +%-H)" = 5 ] && [ "$(date +%F)" != "$H" ]; then H=$(date +%F); chrome_maj; pkill -TERM -u ice -x chrome; fi
   done ) &
 while :; do sleep 3600 & wait $!; done
