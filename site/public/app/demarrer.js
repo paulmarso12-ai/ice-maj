@@ -22,3 +22,4 @@ const lireKv = () => new Promise(ok => {
 const { initCoque, lienCoupe } = await import('./coque.js');
 try { await verser(); await import('./app.js'); initCoque(); (await import('./ajouts.js')).initAjouts(); (await import('./messages.js')).initMessages(); }
 catch (e) { console.error(e); lienCoupe(e.message); }
+window.iceLangue?.arriver();
