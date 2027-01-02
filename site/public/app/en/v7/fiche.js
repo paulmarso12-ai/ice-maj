@@ -7,6 +7,7 @@ import { ouvrirRetouche, rangerPhotosItem, pivoterPhoto, ajouterPhotosItem } fro
 import { apresPrix, apresDescription } from './appris.js';
 import { templateDe, reappliquer, editerTemplate } from './templates.js';
 import { ouvrirTrancher } from './trancher.js';
+import { prixVu } from '../marche.js';
 import { moitieDroite, trait, sansTrait } from '../glisser.js';
 import { remettreOriginale, aRemettre, outilsPhoto, refairePhoto } from '../portees.js';
 import { boutonPub, puces } from '../prets.js';
@@ -21,6 +22,13 @@ let P = null, ordre = [];
 const ctx = () => C.ctx;
 const ETIQ = { analyse: 'Being analysed', trancher: 'To check', prete: 'Ready', publiee: 'Published', vendue: 'Sold' };
 export const ficheOuverte = () => (P?.isConnected ? P : null);
+// v8.9.7 : ce qu'ICE a vu sur Vinted pour le prix (annonces semblables), ou pourquoi l'estimation de l'IA est restée
+function ligneMarche(m, f) {
+  if (!m) return '';
+  if (m.applique) return Number(f.prix_ia) > 0 && Number(f.prix_ia) !== Number(f.prix_conseille) ? `<p class="muted"><a href="#" data-a="prixIA">↺ Prendre l'estimation de l'IA (${euro(f.prix_ia)})</a></p>` : '';
+  const vu = m.n >= 5 ? ` Sur Vinted : ${m.q1 === m.q3 ? `autour de ${euro(m.q1)}` : `entre ${m.q1} et ${m.q3} €`} (${m.n} annonces semblables, prix affichés).` : '';
+  return m.raison || vu ? `<p class="muted">Prix de l'IA gardé${m.raison ? ' : ' + esc(m.raison) : ''}.${vu}</p>` : '';
+}
 export function ouvrirFiche(id, o) {
   if (o?.length) ordre = o;
   if (!ficheOuverte()) P = panneau({ classe: 'fiche', onClose: () => { P = null; document.querySelectorAll('#tableau tr.actif').forEach(t => t.classList.remove('actif')); } });
@@ -73,7 +81,7 @@ function dessiner(haut) {
     <section class="fi-2"><label>Price <span class="euro"><input data-k="prix_conseille" type="number" step="0.1" min="1" value="${esc(f.prix_conseille ?? '')}"> €</span></label><label>Minimum price <span class="euro"><input data-k="prix_plancher" type="number" step="0.5" min="0" value="${esc(f.prix_plancher ?? '')}"> €</span></label></section>${blocFiche(it)}
     ${S().negoAuto || S().baisseAuto ? `<section class="fi-non">${S().negoAuto ? `<label><input type="checkbox" data-non="negoOff" ${it.negoOff ? 'checked' : ''}> Don't negotiate this item</label>` : ''}${S().baisseAuto ? `<label><input type="checkbox" data-non="baisseOff" ${it.baisseOff ? 'checked' : ''}> Don't lower its price</label>` : ''}</section>` : ''}
     ${f.prix_propose && Number(f.prix_propose) !== Number(f.prix_conseille) ? `<p><a href="#" data-a="prixPropose">↺ Go back to the suggested price (${euro(f.prix_propose)})</a></p>` : ''}
-    ${f.justification_prix ? `<p class="muted">${esc(f.justification_prix)}</p>` : ''}
+    ${prixVu(it, f)}
     <section><div class="fi-st"><b>Condition</b></div><div class="chips one" data-ch="etat">${ctx().ETATS.map(x => `<button type="button" data-v="${esc(x)}" class="${f.etat === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div></section>
     <section><div class="fi-st"><b>Parcel size</b><span class="muted">Vinted uses it to work out shipping costs</span></div><div class="chips one" data-ch="colis">${['Petit', 'Moyen', 'Grand'].map(x => `<button type="button" data-v="${x}" class="${(f.colis || colisPour(f)) === x ? 'on' : ''}">${x}</button>`).join('')}</div></section>
     <section class="attrs">
@@ -201,6 +209,7 @@ async function actionFiche(a, it) {
   if (a === 'editTpl') { const t = templateDe(f); P.fermer(); return editerTemplate(t?.id || 'base'); }
   if (a === 'texteIA') { if (!await demander('Go back to ICE\'s text?', 'The title and description written by ICE (without a template) replace the current ones.', 'Resume')) return; f.titre = f.titre_ia || f.titre; f.description = f.description_ia || f.description; X.ensurePorteeMention(it); }
   if (a === 'prixPropose') { f.prix_conseille = f.prix_propose; }
+  if (a === 'prixIA' && Number(f.prix_ia) > 0) { f.prix_conseille = Number(f.prix_ia); if (Number(f.plancher_ia) > 0 && !(Number(it.plancherMain) > 0)) f.prix_plancher = Math.min(Number(f.plancher_ia), f.prix_conseille); if (f.justification_ia) f.justification_prix = f.justification_ia; if (it.marche) it.marche.repris = Date.now(); } // v8.9.7
   if (a === 'taille') return choisirTaille(it);
   if (a === 'mesAjout') { f.mesuresListe = [...(Array.isArray(f.mesuresListe) ? f.mesuresListe : []), { nom: '', cm: 0 }]; await sauverIt(it); dessiner(false); P.querySelector(`[data-mn="${f.mesuresListe.length - 1}"]`)?.focus(); return; }
   if (a === 'ia') { if (f.titre && !await demander('Rewrite with AI?', 'ICE reads the photos again and rewrites the whole listing. Your corrections on this listing will be replaced (your rules and template still apply).', 'Rewrite')) return; X.status('The AI is writing the listing…'); await X.analyse(it); X.status(''); }

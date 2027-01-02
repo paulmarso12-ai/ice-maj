@@ -7,7 +7,7 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 
 // ---------- Champs du formulaire (appelé par enregistrerReglages, app.js) ----------
 export function lireMessages(fd, el) {
-  for (const k of ['negoAuto', 'relanceAuto', 'convientPasAuto', 'baisseAuto', 'photoPorteeConv', 'mesuresEstimees', 'notifVentes', 'notifOffres', 'notifPourToi']) fd[k] = el[k].checked;
+  for (const k of ['negoAuto', 'relanceAuto', 'convientPasAuto', 'baisseAuto', 'photoPorteeConv', 'mesuresEstimees', 'prixMarche', 'notifVentes', 'notifOffres', 'notifPourToi']) fd[k] = el[k].checked;
   const nb = (k, d, min, max) => { const v = Number(String(fd[k] ?? '').replace(',', '.')); fd[k] = String(fd[k] ?? '').trim() !== '' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d; };
   nb('negoRythme', 3, 1, 3); nb('negoSouplesse', 0, 0, 5); nb('relanceHeures', 24, 1, 168);
   nb('baisseValeur', 5, 0.5, 50); nb('baisseJours', 7, 1, 90); nb('baisseMaxTotal', 30, 1, 50); nb('repostApresBaisse', 0, 0, 90);
@@ -73,7 +73,7 @@ async function changerBaisse(e) {
 function majChoix() {
   const el = $('#settings').elements;
   $$('[data-si]').forEach(d => { d.hidden = !el[d.dataset.si].checked; });
-  const m = !(C.ctx && auMoins('8.3.2')); if ($('#rgMesures').hidden !== m) $('#rgMesures').hidden = m; const n = !(C.ctx && auMoins('8.8')); if ($('#rg88').hidden !== n) $('#rg88').hidden = n;
+  const m = !(C.ctx && auMoins('8.3.2')); if ($('#rgMesures').hidden !== m) $('#rgMesures').hidden = m; const n = !(C.ctx && auMoins('8.8')); if ($('#rg88').hidden !== n) $('#rg88').hidden = n; const pm = $('[name="prixMarche"]')?.closest('.rg-r'), pc = !(C.ctx && auMoins('8.9.7')); if (pm && pm.hidden !== pc) pm.hidden = pc;
   $('#negoSuite').hidden = !el.negoAuto.checked;
   $$('.envoi-off').forEach(d => { d.hidden = !el.negoAuto.checked || el.envoiAuto.checked; });
   $$('[data-liste]').forEach(c => { const l = (S()[c.dataset.liste] || []).map(String); c.querySelectorAll('button').forEach(b => { const on = l.includes(b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); });

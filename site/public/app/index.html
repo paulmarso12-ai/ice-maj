@@ -8,10 +8,12 @@
 <link rel="icon" href="/logo/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
-<script src="/p/tete-56dd42db282a.js"></script>
+<link rel="manifest" href="/app/ice.webmanifest">
+<meta name="theme-color" content="#111316">
+<script src="/p/tete-1b61c11bed5c.js"></script>
 <script src="/p/intro-5fe2a4f89a5c.js" data-intro="monte"></script>
-<link rel="stylesheet" href="/p/style-c4a5b878b33e.css">
-<link rel="modulepreload" href="/p/ice-fr-afa7b1ea94a6.js">
+<link rel="stylesheet" href="/p/style-99e852350a53.css">
+<link rel="modulepreload" href="/p/ice-fr-2ecdf83c94c5.js">
 </head>
 <body>
 <header>
@@ -307,6 +309,7 @@
       <div class="rg-sec" id="rgPhotos" data-groupe="Annonces" data-ic="photos" data-titre="Après l'import" data-desc="Ce qu'ICE fait tout seul quand tu ajoutes des photos.">
         <div class="rg-carte">
           <label class="rg-r"><span class="rg-t"><b>Regrouper par article puis rédiger les annonces</b><small>Tout seul, juste après l'import.</small></span><input type="checkbox" class="sw" name="autoChaine"></label>
+          <label class="rg-r"><span class="rg-t"><b>Prix d'après les annonces semblables</b><small>ICE regarde les prix affichés sur Vinted et prend celui du milieu. Tes prix habituels et tes consignes passent avant.</small></span><input type="checkbox" class="sw" name="prixMarche"></label>
           <label class="rg-r"><span class="rg-t"><b>Améliorer les photos tout seul</b><small>Avec « Photo améliorée » seulement. Pour les photos portées, ICE te demande à chaque lot.</small></span><input type="checkbox" class="sw" name="autoGemini"></label>
           <label class="rg-r"><span class="rg-t"><b>Type de photo</b></span><select name="autoGeminiMode" class="rg-sel"><option value="portee">Photo portée (une vraie personne, visage hors champ)</option><option value="ameliorer">Photo améliorée (fond, défroissée), remplace</option></select></label>
           <label class="rg-r"><span class="rg-t"><b>La photo portée remplace la photo choisie</b><small>L'originale reste dans ICE. Éteint : elle s'ajoute à côté.</small></span><input type="checkbox" class="sw" name="porteeRemplace"></label>
@@ -586,9 +589,9 @@
     </div>
   </article>
 </template>
-<script type="module" src="/p/ice-fr-afa7b1ea94a6.js"></script>
-<link rel="prefetch" href="/p/tete-1fe51ced12f9.js">
-<link rel="prefetch" href="/p/ice-en-e8174f8ffcb6.js" as="script" crossorigin>
+<script type="module" src="/p/ice-fr-2ecdf83c94c5.js"></script>
+<link rel="prefetch" href="/p/tete-68e024621d38.js">
+<link rel="prefetch" href="/p/ice-en-31ef1d6c0754.js" as="script" crossorigin>
 <div id="licenceLock" hidden style="position:fixed;inset:0;background:rgba(20,30,35,.92);z-index:9999;display:flex;align-items:center;justify-content:center">
   <div style="background:var(--surface);border:1px solid var(--bd);border-radius:14px;padding:28px;max-width:440px;width:90%;font-family:inherit">
     <h2 style="margin-top:0">ICE – bêta</h2>

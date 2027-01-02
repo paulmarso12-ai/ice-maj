@@ -1,6 +1,8 @@
 // Plusieurs comptes Vinted réunis : un profil Chrome par compte, reliés une fois par un code secret. Tout passe par l'extension
 // (chiffré de bout en bout) ; les accès Vinted ne quittent jamais leur Chrome. Rien ne s'affiche tant que l'extension répond dispo:false.
 import { auMoins } from './dressing.js';
+import { guide, lancerGuide } from './guide-compte.js';
+const GUIDE = false; // guide animé gardé pour la toute fin du projet (choix de la personne, 02/01/2027)
 import { esc, plur, modal, toast, send, demander, ilya } from './v7/ui.js';
 const $ = s => document.querySelector(s), site = window.iceSite, CLE = 'ice-compte';
 const K = { dispo: false, moi: null, l: [], parts: new Map() }; let choix = localStorage.getItem(CLE) || 'tous', minuteur = 0, ts = 0;
@@ -56,7 +58,7 @@ function dessinerComptes() {
   if (z.dataset.h !== h) { z.innerHTML = h; z.dataset.h = h; }
 }
 async function ajouter() {
-  const v = modal({ titre: 'Add an account', classe: 'petite', corps: '<ol class="etapes"><li>Open another Chrome profile, logged in to your other Vinted account.</li><li>Add ICE to it, then open this site.</li><li>Go to Settings, Vinted accounts, and click “I have a code”.</li><li>Paste the code you copy here.</li></ol><p class="muted">This code gives access to your accounts in ICE. Don\'t give it to anyone.</p>', pied: '<button type="button" class="btn primary" id="ccO">Copy the code</button>' });
+  const v = modal({ titre: 'Add an account', classe: GUIDE ? 'petite avec-guide' : 'petite', corps: (GUIDE ? guide() : '<ol class="etapes"><li>Open another Chrome profile, logged in to your other Vinted account.</li><li>Add ICE to it, then open this site.</li><li>Go to Settings, Vinted accounts, and click “I have a code”.</li><li>Paste the code you copy here.</li></ol>') + '<p class="muted">This code gives access to your accounts in ICE. Don\'t give it to anyone.</p>', pied: '<button type="button" class="btn primary" id="ccO">Copy the code</button>' }); if (GUIDE) lancerGuide(v);
   v.$('#ccO').onclick = async e => { const b = e.target; b.disabled = true; const r = await send({ type: 'compteCode' }); b.disabled = false; if (!r?.ok) return toast(esc(r?.error || 'No code for now. Try again.')); try { await navigator.clipboard.writeText(r.code); b.textContent = 'Code copied'; } catch { toast('Chrome couldn\'t copy. Click on the page and try again.'); } };
 }
 function coller() {

@@ -12,3 +12,5 @@
   window.iceLangue = { l: en ? 'en' : 'fr', changer: x => { try { localStorage.setItem('ice-langue', x); } catch {} if (x !== (en ? 'en' : 'fr')) passer(x); },
     arriver: () => { if (!passe) return; try { if (/^[a-z]+$/.test(passe.m)) document.querySelector(`#menuSite [data-m="${passe.m}"]:not(.on)`)?.click(); } finally { montrer(); } } }; // appelé à la fin de demarrer.js
 })();
+// Chrome propose l'installation parfois avant que le site soit prêt : on garde sa proposition pour « Installer l'app »
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.iceInvite = e; }, { once: true });

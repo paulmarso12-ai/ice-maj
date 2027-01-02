@@ -34,6 +34,7 @@ import { ordreEnMasse, reformuler, groupPhotos, analyseItem, testKey, testGemini
 import { modeIA, iaPrete, urlServeur, etatServeur, photosIADispo, TEXTE_PREMIUM } from './lib/serveur.js';
 import { recevoirTel, photosTelRecues, oublierTelRecues } from './lib/telephone.js'; // v7.5 : photos du téléphone
 import { questions, aTrancher } from './lib/questions.js'; // v7.8
+import { appliquerMarche } from './lib/semblables.js'; // v8.9.7 : prix conseillé d'après les annonces semblables de Vinted
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -291,6 +292,19 @@ function douteGroupe(g, part) {
   return '';
 }
 
+// v8.9.7 : le prix conseillé suit les annonces semblables de Vinted (prix du milieu, prix affichés), sauf si tes prix habituels,
+// une règle ou la consigne du lot donnent déjà un prix ; sans assez d'annonces semblables, l'estimation de l'IA reste et ICE le dit.
+async function prixDuMarche(item, data, lotS, plancherMin) {
+  if ((lotS || settings).prixMarche === false) return;
+  const f = { titre: data.titre, marque: data.marque, categorie: data.categorie, genre: data.genre, etat: data.etat };
+  let r = null;
+  try { r = await Promise.race([chrome.runtime.sendMessage({ type: 'prixSemblables', f, lotQ: lotS?.lotQ || {} }), new Promise(ok => setTimeout(() => ok(null), 25000))]); } catch {}
+  if (r?.error && !('ok' in r)) return; // extension plus ancienne que la 8.9.7, ou site sans extension : prix de l'IA, comme avant
+  const res = appliquerMarche(data, r, { plancherMin, prixPct: Number(lotS?.lotQ?.prixPct) || 0, perso: r?.perso || '' });
+  item.marche = { le: Date.now(), n: Number(r?.n) || 0, requete: r?.requete || '', applique: res.applique, raison: res.applique ? '' : (res.raison || r?.raison || r?.error || 'Vinted pas lu'),
+    ...(r?.n >= 5 ? { q1: Math.round(r.q1), q3: Math.round(r.q3), mediane: Math.round(r.mediane), min: r.min, max: r.max, memeEtat: !!r.memeEtat, proche: r.proche || '', phrase: r.phrase } : {}) };
+}
+
 function newItem(photoIds = [], lot = lotCur()) {
   return { id: uid(), createdAt: Date.now(), photoIds, status: 'brouillon', apercu: '', fields: { etat: '' }, prixVente: null, lotId: lot || undefined };
 }
@@ -305,7 +319,9 @@ async function analyse(item) {
   const plancherMin = Math.ceil(coutUnitaire(item)); // 0 si inconnu
   data.prix_conseille = Math.round(data.prix_conseille || 0);
   data.prix_plancher = Math.max(Math.round(data.prix_plancher || 0), plancherMin);
+  await prixDuMarche(item, data, lotS, plancherMin); // v8.9.7
   if (Number(item.plancherMain) > 0 && Number(item.fields?.prix_plancher) > 0) { item.plancherFiche = data.prix_plancher; data.prix_plancher = item.fields.prix_plancher; } // v8.3.4 : le minimum écrit par la personne reste
+  if (data.prix_ia && data.prix_conseille < data.prix_plancher) data.prix_conseille = data.prix_plancher; // v8.9.7 : le prix de Vinted ne passe jamais sous le minimum
   data.sku = item.fields.sku || (lotS.lotQ?.sku === 'photo' ? data.sku : '') || '';
   item.fields = { ...item.fields, ...data };
   { const c = Math.ceil(coutUnitaire(item)); if (!item.plancherMain && c > (item.fields.prix_plancher || 0)) item.fields.prix_plancher = c; } // le type se lit sur le texte : le coût n'est connu qu'ici

@@ -9,10 +9,12 @@
 <link rel="icon" href="/logo/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png">
-<script src="/p/tete-1fe51ced12f9.js"></script>
+<link rel="manifest" href="/app/ice.webmanifest">
+<meta name="theme-color" content="#111316">
+<script src="/p/tete-68e024621d38.js"></script>
 <script src="/p/intro-5fe2a4f89a5c.js" data-intro="monte"></script>
-<link rel="stylesheet" href="/p/style-c4a5b878b33e.css">
-<link rel="modulepreload" href="/p/ice-en-e8174f8ffcb6.js">
+<link rel="stylesheet" href="/p/style-99e852350a53.css">
+<link rel="modulepreload" href="/p/ice-en-31ef1d6c0754.js">
 </head>
 <body>
 <header>
@@ -308,6 +310,7 @@
       <div class="rg-sec" id="rgPhotos" data-groupe="Annonces" data-ic="photos" data-titre="After import" data-desc="What ICE does on its own when you add photos.">
         <div class="rg-carte">
           <label class="rg-r"><span class="rg-t"><b>Group by item, then write the listings</b><small>On its own, right after the import.</small></span><input type="checkbox" class="sw" name="autoChaine"></label>
+          <label class="rg-r"><span class="rg-t"><b>Price from similar listings</b><small>ICE looks at listed prices on Vinted and takes the middle one. Your usual prices and instructions come first.</small></span><input type="checkbox" class="sw" name="prixMarche"></label>
           <label class="rg-r"><span class="rg-t"><b>Improve the photos automatically</b><small>With “Improved photo” only. For worn photos, ICE asks you for each batch.</small></span><input type="checkbox" class="sw" name="autoGemini"></label>
           <label class="rg-r"><span class="rg-t"><b>Type of photo</b></span><select name="autoGeminiMode" class="rg-sel"><option value="portee">Worn photo (a real person, face out of frame)</option><option value="ameliorer">Improved photo (background, ironed), replaces</option></select></label>
           <label class="rg-r"><span class="rg-t"><b>The worn photo replaces the chosen photo</b><small>The original stays in ICE. Off: it is added next to it.</small></span><input type="checkbox" class="sw" name="porteeRemplace"></label>
@@ -587,9 +590,9 @@
     </div>
   </article>
 </template>
-<script type="module" src="/p/ice-en-e8174f8ffcb6.js"></script>
-<link rel="prefetch" href="/p/tete-56dd42db282a.js">
-<link rel="prefetch" href="/p/ice-fr-afa7b1ea94a6.js" as="script" crossorigin>
+<script type="module" src="/p/ice-en-31ef1d6c0754.js"></script>
+<link rel="prefetch" href="/p/tete-1b61c11bed5c.js">
+<link rel="prefetch" href="/p/ice-fr-2ecdf83c94c5.js" as="script" crossorigin>
 <div id="licenceLock" hidden style="position:fixed;inset:0;background:rgba(20,30,35,.92);z-index:9999;display:flex;align-items:center;justify-content:center">
   <div style="background:var(--surface);border:1px solid var(--bd);border-radius:14px;padding:28px;max-width:440px;width:90%;font-family:inherit">
     <h2 style="margin-top:0">ICE – beta</h2>
