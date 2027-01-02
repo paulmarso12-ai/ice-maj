@@ -5,6 +5,7 @@ import { rangerPhotos, FONDS, DECORS, vueDuRole } from '../lib/ai.js';
 import { rangerSelonOrdre } from '../ajouts.js';
 import { ouvrirPortee } from '../portee.js';
 import { TEXTE_PREMIUM } from '../lib/serveur.js';
+import { photosParGemini } from '../lib/serveur.js';
 
 const X = () => C.ctx;
 
@@ -40,6 +41,8 @@ export async function ajouterPhotosItem(it, files) {
   await X().db.put('items', it); X().status(''); X().render();
 }
 
+// v8.9.8 : deux voies côte à côte : la gratuite (site de Gemini), et celle d'ICE, visible mais fermée jusqu'à l'abonnement
+export const voiesPhotos = () => `<div class="voies"><div class="voie on"><b>Free, with Gemini</b><small>ICE prepares everything. You click “Send”, then “Ajouter dans ICE”.</small></div><div class="voie ferme" aria-disabled="true" title="Not available for now"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Fast, with ICE</b><small>Not available. Coming soon, with the subscription.</small></div></div>`;
 // ---------- Améliorer / Portée ----------
 const PERSONNES = [['auto', 'Depending on the item'], ['femme', 'Women'], ['homme', 'Men'], ['fille', 'Girls'], ['garcon', 'Boys']];
 export function ouvrirRetouche(it, mode) {
@@ -48,7 +51,8 @@ export function ouvrirRetouche(it, mode) {
   // v7.3.1 : avec l'IA d'ICE, la photo se fait directement (aucun onglet) ; le site Gemini n'est proposé qu'une fois les photos IA du jour utilisées
   const reste = srv ? X().restePhotos?.() : null, epuise = !!reste && !reste.n;
   if (reste?.premium) { toast(TEXTE_PREMIUM); return; } // v7.3.3 : pas d'onglet Gemini proposé à la place
-  let moteur = srv ? (epuise ? 'site' : 'api') : (st.imageMoteur || 'site');
+  const gem = photosParGemini(st); // v8.9.8
+  let moteur = gem ? 'api' : srv ? (epuise ? 'site' : 'api') : (st.imageMoteur || 'site');
   const orig = X().originauxDe?.(it) || photosDe(it).filter(p => !p.generated); // v7.4.1 : y compris celles remplacées par une photo IA (pour la refaire)
   if (!orig.length) { toast('Add a photo to this listing first.'); return; }
   const choisies = new Set([orig[0].id]);
@@ -62,7 +66,7 @@ export function ouvrirRetouche(it, mode) {
     ${mode === 'ameliorer' ? `<div class="lbl">BACKGROUND</div><div class="chips one" data-o="fond">${Object.entries(FONDS).map(([k, f]) => `<button type="button" data-v="${k}">${esc(f.label)}</button>`).join('')}</div>`
       : `<div class="lbl">PERSON</div><div class="chips one" data-o="personne">${PERSONNES.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div><div class="lbl">SETTING</div><div class="chips one" data-o="decor">${Object.entries(DECORS).map(([k, f]) => `<button type="button" data-v="${k}">${esc(f.label)}</button>`).join('')}</div>`}
     <details ${opt.perso ? 'open' : ''}><summary>Customise</summary><textarea id="rtPerso" rows="2" placeholder="E.g. warmer light, garment a bit more centred">${esc(opt.perso || '')}</textarea></details>
-    ${srv ? (epuise ? `<div class="lbl">WITH</div><p class="rt-reste">${esc(X().texteRestePhotos?.() || '')}.</p>
+    ${gem ? `<div class="lbl">WITH</div>${voiesPhotos()}<input type="radio" name="rtM" value="api" checked hidden>` : srv ? (epuise ? `<div class="lbl">WITH</div><p class="rt-reste">${esc(X().texteRestePhotos?.() || '')}.</p>
     <label class="radio"><input type="radio" name="rtM" value="site" checked> <b>Gemini, the website (free)</b> · ICE opens it in a background tab, with your Google account, about 1 min per photo. Otherwise, wait until midnight.</label>`
       : `<p class="rt-reste">✨ Done by ICE's AI: nothing to open, a few seconds per photo${reste ? ` · <b data-reste-photos data-reste-court>${esc((X().texteRestePhotos?.() || '').replace(/^📸 /, ''))}</b>` : ''}</p><p class="rt-trop" id="rtTrop" hidden></p><input type="radio" name="rtM" value="api" checked hidden>`)
     : `<div class="lbl">WITH</div><label class="radio"><input type="radio" name="rtM" value="site" ${moteur === 'site' ? 'checked' : ''}> <b>Gemini, the website (free)</b> · ICE opens it in the background with your Google account, about 1 min per photo</label>
@@ -94,7 +98,7 @@ async function lancer(it, mode, opt, moteur, ids) {
     const taches = ph.map(p => { const vue = X().vueOf(it, p); return { site: true, itemId: it.id, photoId: p.id, mode, vue, options: opt, label: (it.fields.titre || 'Item') + (vue === 'dos' ? ' (back)' : vue === 'face' ? ' (front)' : '') }; });
     const r = await send({ type: 'geminiFile', taches });
     if (r?.error) { toast('⚠️ ' + r.error); return; }
-    if (r?.pauseJusqua) { toast(`Gemini is paused until ${new Date(r.pauseJusqua).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} (free daily limit, or Google login to redo). ${plur(taches.length, "photo is waiting", "photos are waiting")} and will go out on their own at that time.`, { ms: 9000 }); return; }
+    if (r?.pauseJusqua) { toast(`Gemini est en pause jusqu'à ${new Date(r.pauseJusqua).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} (limite gratuite atteinte, ou connexion Google à refaire). ${plur(taches.length, "photo is waiting", "photos are waiting")} et partira${taches.length > 1 ? 'nt' : ''} toute${taches.length > 1 ? 's' : ''} seule${taches.length > 1 ? 's' : ''} à ce moment-là.`, { ms: 9000 }); return; }
     toast(`${plur(taches.length, "photo sent", "photos sent")} to Gemini (free website), in the background. They arrive in the listing on their own (about 1 min each). Stay logged in to your Google account on gemini.google.com.`, { ms: 9000 });
     return;
   }

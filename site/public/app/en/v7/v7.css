@@ -11,6 +11,9 @@ div.warn{background:var(--q-l);border:1px solid var(--q-bd);border-radius:10px;p
 div.info{background:var(--ice-l);border:1px solid var(--ice-bd);border-radius:10px;padding:9px 12px;margin:8px 0;font-size:13px}
 .err{color:var(--err)!important}
 .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mut);margin:12px 0 6px}
+.voies{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}@media (max-width:520px){.voies{grid-template-columns:1fr}}
+.voie{border:1px solid var(--bd,#8884);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;text-align:left}.voie b{display:flex;align-items:center;gap:6px;font-size:14px}.voie small{font-size:12.5px;color:var(--mut)}
+.voie.on{border-color:var(--ice,#7cc4ff);box-shadow:inset 0 0 0 1px var(--ice,#7cc4ff)}.voie.ferme{opacity:.55;cursor:not-allowed;user-select:none}.voie svg{width:14px;height:14px;flex:none}
 label.radio,label.ck{display:block;margin:7px 0;font-size:13px;cursor:pointer}
 label.radio input,label.ck input{width:auto;margin-right:6px;vertical-align:-1px}
 .v7-modal input[type=checkbox],.v7-modal input[type=radio],.v7-panneau input[type=checkbox]{width:auto}

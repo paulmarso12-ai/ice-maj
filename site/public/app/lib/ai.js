@@ -1,6 +1,6 @@
 // Appels à l'API Claude (clé API de l'utilisateur, stockée localement dans Chrome).
 import { toBase64, resize } from './images.js';
-import { serveurPour, erreurServeur, etatServeur } from './serveur.js';
+import { serveurPour, erreurServeur, etatServeur, photosParGemini, geminiAuto } from './serveur.js';
 
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const FALLBACK_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5'];
@@ -575,6 +575,7 @@ export async function creerPortee(settings, blob, { genre, vue, options = {}, on
   const sansPersonne = !!(options.enfant || options.sansPersonne), voir1 = r => controlerPortee(settings, blob, r.blob, { sansPersonne, robe: options.type === 'robe', personne: options.personne, carrure: options.carrure, vue }), voir = async r => await voir1(r) || await voir1(r);
   const un = await editImage(settings, blob, 'portee', { genre, vue, options }), r1 = await voir(un);
   if (!r1?.length) return { ...un, rates: [], controle: !!r1, essais: 1 };
+  if (photosParGemini(settings) && !geminiAuto(settings)) return { ...un, rates: r1, controle: true, essais: 1 }; // v8.9.8 : c'est la personne qui relance
   onEtape?.('refaire', r1);
   let deux; try { deux = await editImage(settings, blob, 'portee', { genre, vue, options: { ...options, corriger: r1.map(k => RATES_PORTEE[k][1]).join(' ; ') } }); } catch { return { ...un, rates: r1, controle: true, essais: 1 }; }
   const r2 = await voir(deux);
@@ -610,8 +611,31 @@ export async function controlerAmelioree(settings, avant, apres) {
     return typeof data?.fond_2 === 'string' ? ratesAmelioree(data) : null;
   } catch { return null; }
 }
+// v8.9.8 : la photo est faite sur le site de Gemini (Nano Banana, gratuit, compte Google de la personne) par l'extension, dans un
+// onglet en arrière-plan. Les écrans et le site passent par un message ; l'extension elle-même branche voieGemini.appel.
+export const voieGemini = { appel: null, pas: 2000 };
+const ERREURS_GEMINI = {
+  connexion: 'Connecte-toi à Gemini avec ton compte Google, puis relance la photo.',
+  limite: 'Tu as atteint la limite gratuite de Gemini pour le moment. Réessaie dans quelques heures.',
+};
+async function parSiteGemini(blob, mode, prompt) {
+  const appel = voieGemini.appel || (m => chrome.runtime.sendMessage(m)), err = (code, msg, plus) => Object.assign(new Error(msg), { code, ...plus });
+  const d = await appel({ type: 'geminiPhoto', mode, prompt: 'Génère une image, au format vertical 3:4. ' + prompt, dataUrl: 'data:image/jpeg;base64,' + await toBase64(await resize(blob, 1600, 0.9)) });
+  if (!d?.id) throw err('gemini', /inconnu/.test(d?.error || '') ? 'Mets à jour l\'extension ICE pour faire cette photo.' : d?.error || 'L\'extension ICE ne répond pas.');
+  const fin = Date.now() + 30 * 60000; let muets = 0;
+  while (Date.now() < fin) {
+    await sleep(voieGemini.pas);
+    let e = null; try { e = await appel({ type: 'geminiPhotoEtat', id: d.id }); } catch {}
+    if (!e?.etat) { if (++muets > 15) throw err('gemini', 'L\'extension ICE ne répond plus.'); continue; }
+    muets = 0;
+    if (e.etat === 'fait') return await (await fetch(e.dataUrl)).blob();
+    if (e.etat === 'rate') throw err(e.stop === 'limite' ? 'limite' : e.stop === 'connexion' ? 'connexion' : 'gemini', ERREURS_GEMINI[e.stop] || `Gemini n'a pas fait la photo (${e.reason || 'raison inconnue'}). Réessaie.`, { reprise: e.reprise });
+  }
+  throw err('gemini', 'Gemini met trop de temps. Réessaie.');
+}
 // Renvoie un Blob JPEG retouché. mode = 'ameliorer' | 'portee'.
 export async function editImage(settings, blob, mode, { genre, vue, options } = {}) {
+  if (photosParGemini(settings)) return { blob: await resize(await parSiteGemini(blob, mode, IMAGE_PROMPTS[mode](genre, vue, options || settings.imageOptions?.[mode] || {})), 1600, 0.9), model: 'gemini-site' }; // v8.9.8
   const key = (settings.geminiKey || '').trim();
   const srv = await serveurPour(settings);
   if (!srv && !key) throw Object.assign(new Error('La retouche photo utilise ta clé Gemini : ajoute-la dans Réglages.'), { code: 'key' });

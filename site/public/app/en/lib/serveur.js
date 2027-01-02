@@ -60,6 +60,16 @@ export function photosIADispo(etat) {
   return im.dispo !== false && Number(im.limiteJour) > 0 && Number(im.limiteMois) > 0;
 }
 
+// v8.9.8 (demande du 02/01/2027) : les photos faites par le serveur d'ICE iront dans un abonnement. D'ici là, toutes les photos IA
+// passent par le site de Gemini, avec le compte Google de la personne (gratuit). Mettre true le jour où l'abonnement ouvre.
+export const PHOTOS_PAYANTES = false;
+export const photosParGemini = s => !PHOTOS_PAYANTES && modeIA(s) === 'serveur';
+// Google interdit les robots sur gemini.google.com (robots.txt : /app/). false : la personne clique elle-même « Envoyer » puis
+// « Ajouter dans ICE », une photo à la fois, jamais en arrière-plan ni par lot. Ne pas passer à true sans l'accord de Paul.
+export const GEMINI_AUTO = false;
+export const geminiAuto = s => photosParGemini(s) && GEMINI_AUTO;
+export const GEMINI_SITE = 'https://gemini.google.com/app';
+
 // Erreur renvoyée par le serveur d'ICE → erreur lisible, avec un code que la suite sait traiter.
 export function erreurServeur(j) {
   const ice = j?.ice || {}, msg = j?.error?.message || 'Le service IA d\'ICE a refusé la demande.';

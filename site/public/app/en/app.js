@@ -31,7 +31,7 @@ import { MAJ_URL, infoMaj, mettreAJour, versionActuelle, bilanRedemarrage, redem
 import { resize, preparerPhoto, vignettePhoto } from './lib/images.js';
 import { getSettings, saveSettings } from './lib/settings.js';
 import { ordreEnMasse, reformuler, groupPhotos, analyseItem, testKey, testGemini, listGeminiModels, editImage, IMAGE_PROMPTS, ETATS, verifierServeur, vuesPhotos, vueSimple, optionsPortee, creerPortee, phraseRates, erreurGenre, vueVerifiee } from './lib/ai.js';
-import { modeIA, iaPrete, urlServeur, etatServeur, photosIADispo, TEXTE_PREMIUM } from './lib/serveur.js';
+import { modeIA, iaPrete, urlServeur, etatServeur, photosIADispo, TEXTE_PREMIUM, photosParGemini } from './lib/serveur.js';
 import { recevoirTel, photosTelRecues, oublierTelRecues } from './lib/telephone.js'; // v7.5 : photos du téléphone
 import { questions, aTrancher } from './lib/questions.js'; // v7.8
 import { appliquerMarche } from './lib/semblables.js'; // v8.9.7 : prix conseillé d'après les annonces semblables de Vinted
@@ -345,7 +345,7 @@ async function gemAuto(silencieux, lot) {
   if (r?.error) throw new Error(r.error);
   if (r?.premium) { if (!silencieux) status(TEXTE_PREMIUM); return; } // v7.3.3 : l'enchaînement automatique saute cette étape, sans erreur
   if (!r.ajoutees) { if (!silencieux) status(r.file ? `Gemini photos already running: ${r.file} in the queue.` : 'All front and back photos already have their Gemini version.'); return; }
-  status(modeIA(settings) === 'serveur' ? `${r.ajoutees} photos (front + back) given to ICE's AI: they arrive in the listings on their own, a few seconds each, without any tab.`
+  status(modeIA(settings) === 'serveur' && !photosParGemini(settings) ? `${r.ajoutees} photos (front + back) given to ICE's AI: they arrive in the listings on their own, a few seconds each, without any tab.`
     : `${r.ajoutees} photos (front + back) sent to Gemini, one by one in the background (about 1 to 2 min each). Stay logged in to your Google account on gemini.google.com.`);
 }
 async function redigerTout(lot = lotCur()) {
@@ -486,8 +486,8 @@ function thumbEl(p) {
   if (it0 && it0.photoIds[0] === p.id) d.classList.add('cover');
   const srv = modeIA(settings) === 'serveur', rt = srv ? texteRestePhotos().replace(/^📸 /, ' · ') : ''; // v7.3.1
   const bientot = srv && !!restePhotos()?.premium; // v7.3.3 : photos IA pas encore disponibles (version premium à venir)
-  const tAm = bientot ? 'Improve the photo with AI: not available yet (coming soon in the premium version)' : srv ? `Improve the photo (background, light) with ICE's AI: a few seconds, no tab. The original is kept${rt}` : 'Improve the photo (neutral background, light), keeps the original';
-  const tPo = bientot ? 'AI worn photo: not available yet (coming soon in the premium version)' : srv ? `Worn photo with ICE's AI: a few seconds, no tab. The original is kept${rt}` : 'Create a worn photo (a real person, face out of frame)';
+  const gem = photosParGemini(settings), tAm = gem ? 'Improve the photo, free with Gemini and your Google account. The original is kept' : bientot ? 'Improve the photo with AI: not available yet (coming soon in the premium version)' : srv ? `Improve the photo (background, light) with ICE's AI: a few seconds, no tab. The original is kept${rt}` : 'Improve the photo (neutral background, light), keeps the original';
+  const tPo = gem ? 'Worn photo, free with Gemini and your Google account. The original is kept' : bientot ? 'AI worn photo: not available yet (coming soon in the premium version)' : srv ? `Worn photo with ICE's AI: a few seconds, no tab. The original is kept${rt}` : 'Create a worn photo (a real person, face out of frame)';
   d.innerHTML = `<img src="${thumbUrl(p)}" alt=""><button class="x" title="Delete the photo">✕</button>` +
     (p.generated ? `<span class="tag">${p.generated === 'portee' ? 'worn' : 'retouched'}</span>` : (it0 ? vueChip(p) : '')) +
     (it0 ? `<span class="tools"><button data-t="cover" title="Use as cover photo">⭐</button>` +
@@ -612,7 +612,7 @@ async function photoTool(tool, p, el, pret) {
       await assurerVues(item).catch(() => {});
     }
     const vue = vueOf(item, p);
-    status((tool === 'portee' ? 'Creating the worn photo' : 'Improving the photo') + (vue === 'dos' ? ' (back view)' : vue === 'face' ? ' (front view)' : '') + `… (${srvIA ? 'a few seconds' : 'up to 1 min'})`);
+    status((tool === 'portee' ? 'Creating the worn photo' : 'Improving the photo') + (vue === 'dos' ? ' (back view)' : vue === 'face' ? ' (front view)' : '') + `… (${photosParGemini(settings) ? 'click Send in Gemini, then “Ajouter dans ICE”' : srvIA ? 'a few seconds' : 'up to 1 min'})`);
     const { blob, rates = [] } = pret ? { blob: pret } : await (tool === 'portee' ? creerPortee(settings, p.blob, { genre: item.fields.genre || item.fields.categorie, vue, options: optionsPortee(settings, item) }) : editImage(settings, p.blob, tool, { genre: item.fields.genre || item.fields.categorie, vue })); // v8.7 : photo portée contrôlée, refaite une fois si elle est ratée
     const np = { id: uid(), name: (p.name || 'photo').replace(/\.[^.]+$/, '') + (tool === 'portee' ? '-portee.jpg' : '-retouche.jpg'), blob, thumb: await resize(blob, 256, 0.75), itemId: item.id, order: p.order + 0.5, generated: tool, from: p.id };
     await db.put('photos', np); photos.push(np);
@@ -1031,7 +1031,7 @@ async function fillSettings() {
   chrome.runtime.sendMessage({ type: 'repostLog' }).then(r => { $('#repostLog').textContent = (r?.log || []).slice(-8).reverse().map(l => new Date(l.ts).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' ' + l.t).join('\n') + (r?.attente ? `\n${r.attente} old listing(s) to delete…` : ''); }).catch(() => {});
   settings = await getSettings();
   const form = $('#settings');
-  { const srvM = modeIA(settings) === 'serveur'; $$('#rgPhotos .ia-site').forEach(e => e.hidden = srvM); $$('#rgPhotos .ia-srv').forEach(e => e.hidden = !srvM); } // v7.3.1
+  { const srvM = modeIA(settings) === 'serveur' && !photosParGemini(settings); $$('#rgPhotos .ia-site').forEach(e => e.hidden = srvM); $$('#rgPhotos .ia-srv').forEach(e => e.hidden = !srvM); } // v7.3.1
   const gm = form.elements.geminiModel;
   if (settings.geminiModel && ![...gm.options].some(o => o.value === settings.geminiModel)) gm.add(new Option(settings.geminiModel, settings.geminiModel));
   for (const [k, v] of Object.entries(settings)) if (form.elements[k]) { if (form.elements[k].type === 'checkbox') form.elements[k].checked = !!v; else form.elements[k].value = v; }
@@ -1056,6 +1056,7 @@ async function majEtatIA({ frais = false } = {}) { if (modeIA(settings) !== 'ser
 const limitePhotos = () => etatIA?.quotas ? `${etatIA.quotas.images.limiteJour} per day and ${etatIA.quotas.images.limiteMois} per month` : '';
 // v7.3.1 : photos IA (portées, améliorées) qu'il reste aujourd'hui avec l'IA d'ICE, affichées près des boutons et ✨
 function restePhotos() {
+  if (photosParGemini(settings)) return null; // v8.9.8 : site de Gemini, pas de compteur
   const im = modeIA(settings) === 'serveur' && etatIA?.quotas?.images; if (!im) return null;
   if (!photosIADispo(etatIA)) return { n: 0, premium: true, jour: 0, mois: 0, limiteJour: 0, limiteMois: 0 }; // v7.3.3 : bientôt en version premium
   const jour = Math.max(0, im.limiteJour - im.jour), mois = Math.max(0, im.limiteMois - im.mois);
@@ -1079,7 +1080,7 @@ function majIA(etat) {
   if (etat?.quotas) {
     const q = etat.quotas;
     $('#iaQuota').textContent = etat.credit === 'epuise' ? '⏸️ Service paused for now (it restarts on its own).'
-      : `Today: ${Math.min(100, Math.round(q.unites.utilise / Math.max(1, q.unites.limite) * 100))}% of the daily limit used · photos retouched: ${photosIADispo(etat) ? `${q.images.jour} / ${q.images.limiteJour} today, ${q.images.mois} / ${q.images.limiteMois} this month.` : 'coming soon, in the premium version.'}`;
+      : `Today: ${Math.min(100, Math.round(q.unites.utilise / Math.max(1, q.unites.limite) * 100))}% of the daily limit used · photos retouched: ${photosParGemini(settings) ? 'free, with Gemini and your Google account.' : photosIADispo(etat) ? `${q.images.jour} / ${q.images.limiteJour} today, ${q.images.mois} / ${q.images.limiteMois} this month.` : 'coming soon, in the premium version.'}`;
   }
 }
 $('#settings').elements.iaCle?.addEventListener('change', () => majIA());

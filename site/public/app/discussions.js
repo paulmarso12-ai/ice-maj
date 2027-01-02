@@ -11,7 +11,7 @@ const e = { l: [], suite: null, ts: 0, lit: false, erreur: '' }; let filtre = 't
 const brouillons = new Map(), parties = new Map(); // réponses tapées ; réponses envoyées pas encore visibles sur Vinted
 const heure = t => { const d = new Date(t), a = new Date(); return !t ? '' : d.toDateString() === a.toDateString() ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
 const nombre = v => { const n = Number(String(v ?? '').trim().replace(/\s|€/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
-const attend = c => c.nonLu || c.offre?.aMoi, cle = c => (c.mid ? c.mid + '|' : '') + c.id, toutes = () => [...(moiRetenu() ? e.l : []), ...autres('convs').flatMap(x => (x.r.convs || []).map(c => ({ ...c, mid: x.mid })))].sort((a, b) => b.ts - a.ts), trouver = k => toutes().find(c => cle(c) === k), visibles = () => toutes().filter(c => filtre === 'toutes' || (filtre === 'offres' ? !!c.offre : attend(c)));
+const attend = c => !c.vendu && (c.nonLu || c.offre?.aMoi), cle = c => (c.mid ? c.mid + '|' : '') + c.id, toutes = () => [...(moiRetenu() ? e.l : []), ...autres('convs').flatMap(x => (x.r.convs || []).map(c => ({ ...c, mid: x.mid })))].sort((a, b) => b.ts - a.ts), trouver = k => toutes().find(c => cle(c) === k), visibles = () => toutes().filter(c => filtre === 'toutes' || (filtre === 'offres' ? !!c.offre : attend(c)));
 const a_ = k => { const i = k.indexOf('|'); return i < 0 ? ['', k] : [k.slice(0, i), k.slice(i + 1)]; }, dire = (k, m) => sendA(a_(k)[0], m); // une discussion = son compte et son numéro
 
 // ---------- Un lot : chaque article et son prix ----------
@@ -28,10 +28,10 @@ async function lire(suite) {
   dessinerListe();
 }
 // Pour l'accueil : ce qui attend une réponse, compte par compte. Les messages de ce compte-ci sont déjà dans « Pour toi ».
-export const quiAttend = () => { const m = new Map(); for (const c of toutes()) { const x = m.get(c.mid || '') || m.set(c.mid || '', { mid: c.mid || '', offres: 0, messages: 0 }).get(c.mid || ''); if (c.offre?.aMoi) x.offres++; else if (c.nonLu) x.messages++; } return [...m.values()].filter(x => x.offres || x.messages); };
+export const quiAttend = () => { const m = new Map(); for (const c of toutes()) { if (c.vendu) continue; const x = m.get(c.mid || '') || m.set(c.mid || '', { mid: c.mid || '', offres: 0, messages: 0 }).get(c.mid || ''); if (c.offre?.aMoi) x.offres++; else if (c.nonLu) x.messages++; } return [...m.values()].filter(x => x.offres || x.messages); };
 export async function lireAttente() { if (discussionsPretes() && !e.lit && Date.now() - e.ts > 5 * FRAIS) { const avant = e.ts; await lire(); return e.ts !== avant; } return false; }
 export const montrerFiltre = f => { filtre = f; dessinerListe(); };
-const ligne = c => `<button type="button" class="di-l${cle(c) === ouverte ? ' on' : ''}${attend(c) ? ' neuf' : ''}" data-conv="${esc(cle(c))}">${image(c.photo)}<span><b>${esc(c.user || 'Un acheteur')}</b><small>${etiquette() ? esc(etiquette(c.mid)) + ' · ' : ''}${esc(nomLot(c))}</small><em>${c.offre ? `Offre : ${euro(c.offre.montant)}` : esc(c.dernier || '')}</em></span><i>${heure(c.ts)}</i></button>`;
+const ligne = c => `<button type="button" class="di-l${cle(c) === ouverte ? ' on' : ''}${attend(c) ? ' neuf' : ''}" data-conv="${esc(cle(c))}">${image(c.photo)}<span><b>${esc(c.user || 'Un acheteur')}</b><small>${etiquette() ? esc(etiquette(c.mid)) + ' · ' : ''}${esc(nomLot(c))}</small><em>${c.vendu ? 'Article vendu · ' : ''}${c.offre ? `Offre : ${euro(c.offre.montant)}` : esc(c.dernier || '')}</em></span><i>${heure(c.ts)}</i></button>`;
 function dessinerListe() {
   if ($('#tab-discussions').hidden) return; const z = $('#diListe'), l = visibles(), b = $('#diLire'); b.disabled = e.lit; b.textContent = e.lit ? 'Lecture…' : 'Actualiser';
   document.querySelectorAll('#diFiltre button').forEach(x => { const n = x.dataset.f === 'repondre' ? toutes().filter(attend).length : 0; x.classList.toggle('on', x.dataset.f === filtre); x.setAttribute('aria-pressed', String(x.dataset.f === filtre)); x.textContent = { toutes: 'Toutes', repondre: 'À répondre', offres: 'Offres' }[x.dataset.f] + (n ? ` ${n}` : ''); });

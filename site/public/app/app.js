@@ -31,7 +31,7 @@ import { MAJ_URL, infoMaj, mettreAJour, versionActuelle, bilanRedemarrage, redem
 import { resize, preparerPhoto, vignettePhoto } from './lib/images.js';
 import { getSettings, saveSettings } from './lib/settings.js';
 import { ordreEnMasse, reformuler, groupPhotos, analyseItem, testKey, testGemini, listGeminiModels, editImage, IMAGE_PROMPTS, ETATS, verifierServeur, vuesPhotos, vueSimple, optionsPortee, creerPortee, phraseRates, erreurGenre, vueVerifiee } from './lib/ai.js';
-import { modeIA, iaPrete, urlServeur, etatServeur, photosIADispo, TEXTE_PREMIUM } from './lib/serveur.js';
+import { modeIA, iaPrete, urlServeur, etatServeur, photosIADispo, TEXTE_PREMIUM, photosParGemini } from './lib/serveur.js';
 import { recevoirTel, photosTelRecues, oublierTelRecues } from './lib/telephone.js'; // v7.5 : photos du téléphone
 import { questions, aTrancher } from './lib/questions.js'; // v7.8
 import { appliquerMarche } from './lib/semblables.js'; // v8.9.7 : prix conseillé d'après les annonces semblables de Vinted
@@ -345,7 +345,7 @@ async function gemAuto(silencieux, lot) {
   if (r?.error) throw new Error(r.error);
   if (r?.premium) { if (!silencieux) status(TEXTE_PREMIUM); return; } // v7.3.3 : l'enchaînement automatique saute cette étape, sans erreur
   if (!r.ajoutees) { if (!silencieux) status(r.file ? `Photos Gemini déjà en cours : ${r.file} en file.` : 'Toutes les photos de face et de dos ont déjà leur version Gemini.'); return; }
-  status(modeIA(settings) === 'serveur' ? `${r.ajoutees} photos (face + dos) confiées à l'IA d'ICE : elles arrivent toutes seules dans les annonces, quelques secondes chacune, sans onglet.`
+  status(modeIA(settings) === 'serveur' && !photosParGemini(settings) ? `${r.ajoutees} photos (face + dos) confiées à l'IA d'ICE : elles arrivent toutes seules dans les annonces, quelques secondes chacune, sans onglet.`
     : `${r.ajoutees} photos (face + dos) envoyées à Gemini, une par une en arrière-plan (environ 1 à 2 min chacune). Reste connecté à ton compte Google sur gemini.google.com.`);
 }
 async function redigerTout(lot = lotCur()) {
@@ -486,8 +486,8 @@ function thumbEl(p) {
   if (it0 && it0.photoIds[0] === p.id) d.classList.add('cover');
   const srv = modeIA(settings) === 'serveur', rt = srv ? texteRestePhotos().replace(/^📸 /, ' · ') : ''; // v7.3.1
   const bientot = srv && !!restePhotos()?.premium; // v7.3.3 : photos IA pas encore disponibles (version premium à venir)
-  const tAm = bientot ? 'Améliorer la photo avec l\'IA : pas disponible pour l\'instant (bientôt dans la version premium)' : srv ? `Améliorer la photo (fond, lumière) avec l'IA d'ICE : quelques secondes, aucun onglet. L'originale est gardée${rt}` : 'Améliorer la photo (fond neutre, lumière) – garde l\'originale';
-  const tPo = bientot ? 'Photo portée IA : pas disponible pour l\'instant (bientôt dans la version premium)' : srv ? `Photo portée avec l'IA d'ICE : quelques secondes, aucun onglet. L'originale est gardée${rt}` : 'Créer une photo portée (une vraie personne, visage hors champ)';
+  const gem = photosParGemini(settings), tAm = gem ? 'Améliorer la photo, gratuit avec Gemini et ton compte Google. L\'originale est gardée' : bientot ? 'Améliorer la photo avec l\'IA : pas disponible pour l\'instant (bientôt dans la version premium)' : srv ? `Améliorer la photo (fond, lumière) avec l'IA d'ICE : quelques secondes, aucun onglet. L'originale est gardée${rt}` : 'Améliorer la photo (fond neutre, lumière) – garde l\'originale';
+  const tPo = gem ? 'Photo portée, gratuite avec Gemini et ton compte Google. L\'originale est gardée' : bientot ? 'Photo portée IA : pas disponible pour l\'instant (bientôt dans la version premium)' : srv ? `Photo portée avec l'IA d'ICE : quelques secondes, aucun onglet. L'originale est gardée${rt}` : 'Créer une photo portée (une vraie personne, visage hors champ)';
   d.innerHTML = `<img src="${thumbUrl(p)}" alt=""><button class="x" title="Supprimer la photo">✕</button>` +
     (p.generated ? `<span class="tag">${p.generated === 'portee' ? 'portée' : 'retouchée'}</span>` : (it0 ? vueChip(p) : '')) +
     (it0 ? `<span class="tools"><button data-t="cover" title="Mettre en photo de couverture">⭐</button>` +
@@ -612,7 +612,7 @@ async function photoTool(tool, p, el, pret) {
       await assurerVues(item).catch(() => {});
     }
     const vue = vueOf(item, p);
-    status((tool === 'portee' ? 'Création de la photo portée' : 'Amélioration de la photo') + (vue === 'dos' ? ' (vue de dos)' : vue === 'face' ? ' (vue de face)' : '') + `… (${srvIA ? 'quelques secondes' : 'jusqu\'à 1 min'})`);
+    status((tool === 'portee' ? 'Création de la photo portée' : 'Amélioration de la photo') + (vue === 'dos' ? ' (vue de dos)' : vue === 'face' ? ' (vue de face)' : '') + `… (${photosParGemini(settings) ? 'clique Envoyer dans Gemini, puis « Ajouter dans ICE »' : srvIA ? 'quelques secondes' : 'jusqu\'à 1 min'})`);
     const { blob, rates = [] } = pret ? { blob: pret } : await (tool === 'portee' ? creerPortee(settings, p.blob, { genre: item.fields.genre || item.fields.categorie, vue, options: optionsPortee(settings, item) }) : editImage(settings, p.blob, tool, { genre: item.fields.genre || item.fields.categorie, vue })); // v8.7 : photo portée contrôlée, refaite une fois si elle est ratée
     const np = { id: uid(), name: (p.name || 'photo').replace(/\.[^.]+$/, '') + (tool === 'portee' ? '-portee.jpg' : '-retouche.jpg'), blob, thumb: await resize(blob, 256, 0.75), itemId: item.id, order: p.order + 0.5, generated: tool, from: p.id };
     await db.put('photos', np); photos.push(np);
@@ -1031,7 +1031,7 @@ async function fillSettings() {
   chrome.runtime.sendMessage({ type: 'repostLog' }).then(r => { $('#repostLog').textContent = (r?.log || []).slice(-8).reverse().map(l => new Date(l.ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' ' + l.t).join('\n') + (r?.attente ? `\n${r.attente} ancienne(s) annonce(s) à supprimer…` : ''); }).catch(() => {});
   settings = await getSettings();
   const form = $('#settings');
-  { const srvM = modeIA(settings) === 'serveur'; $$('#rgPhotos .ia-site').forEach(e => e.hidden = srvM); $$('#rgPhotos .ia-srv').forEach(e => e.hidden = !srvM); } // v7.3.1
+  { const srvM = modeIA(settings) === 'serveur' && !photosParGemini(settings); $$('#rgPhotos .ia-site').forEach(e => e.hidden = srvM); $$('#rgPhotos .ia-srv').forEach(e => e.hidden = !srvM); } // v7.3.1
   const gm = form.elements.geminiModel;
   if (settings.geminiModel && ![...gm.options].some(o => o.value === settings.geminiModel)) gm.add(new Option(settings.geminiModel, settings.geminiModel));
   for (const [k, v] of Object.entries(settings)) if (form.elements[k]) { if (form.elements[k].type === 'checkbox') form.elements[k].checked = !!v; else form.elements[k].value = v; }
@@ -1056,6 +1056,7 @@ async function majEtatIA({ frais = false } = {}) { if (modeIA(settings) !== 'ser
 const limitePhotos = () => etatIA?.quotas ? `${etatIA.quotas.images.limiteJour} par jour et ${etatIA.quotas.images.limiteMois} par mois` : '';
 // v7.3.1 : photos IA (portées, améliorées) qu'il reste aujourd'hui avec l'IA d'ICE, affichées près des boutons et ✨
 function restePhotos() {
+  if (photosParGemini(settings)) return null; // v8.9.8 : site de Gemini, pas de compteur
   const im = modeIA(settings) === 'serveur' && etatIA?.quotas?.images; if (!im) return null;
   if (!photosIADispo(etatIA)) return { n: 0, premium: true, jour: 0, mois: 0, limiteJour: 0, limiteMois: 0 }; // v7.3.3 : bientôt en version premium
   const jour = Math.max(0, im.limiteJour - im.jour), mois = Math.max(0, im.limiteMois - im.mois);
@@ -1079,7 +1080,7 @@ function majIA(etat) {
   if (etat?.quotas) {
     const q = etat.quotas;
     $('#iaQuota').textContent = etat.credit === 'epuise' ? '⏸️ Service en pause pour le moment (il repart tout seul).'
-      : `Aujourd'hui : ${Math.min(100, Math.round(q.unites.utilise / Math.max(1, q.unites.limite) * 100))} % de la limite du jour utilisés · photos retouchées : ${photosIADispo(etat) ? `${q.images.jour} / ${q.images.limiteJour} aujourd'hui, ${q.images.mois} / ${q.images.limiteMois} ce mois-ci.` : 'bientôt, dans la version premium.'}`;
+      : `Aujourd'hui : ${Math.min(100, Math.round(q.unites.utilise / Math.max(1, q.unites.limite) * 100))} % de la limite du jour utilisés · photos retouchées : ${photosParGemini(settings) ? 'gratuites, avec Gemini et ton compte Google.' : photosIADispo(etat) ? `${q.images.jour} / ${q.images.limiteJour} aujourd'hui, ${q.images.mois} / ${q.images.limiteMois} ce mois-ci.` : 'bientôt, dans la version premium.'}`;
   }
 }
 $('#settings').elements.iaCle?.addEventListener('change', () => majIA());

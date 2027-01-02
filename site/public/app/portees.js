@@ -4,9 +4,11 @@
 import { C, S, lotActuel, majLot, sauver, itemsDe, photosDe, compter, libresDe } from './v7/etat.js';
 import { esc, plur, toast, modal } from './v7/ui.js';
 import { photoEnCours } from './prets.js';
+import { geminiAuto } from './lib/serveur.js';
+import { voiesPhotos } from './v7/photos.js';
 const $ = s => document.querySelector(s), aFaire = i => i.status === 'brouillon' || i.status === 'prete';
 const demande = m => chrome.runtime.sendMessage(m).catch(e => ({ error: e.message }));
-const photosIA = () => { const r = C.ctx.restePhotos?.(); return !!r && !r.premium; };
+const photosIA = () => { if (geminiAuto(S())) return true; const r = C.ctx.restePhotos?.(); return !!r && !r.premium; };
 export const aRemettre = p => (p?.generated === 'portee' || p?.generated === 'ameliorer') && !!p.from && !!C.ctx.photoParId(p.from);
 // Sur chaque photo : « Portée » et « Améliorer », toujours visibles ; ou le retour à la vraie photo
 const TRAITS = { portee: 'M12 4a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 12 4zM6 20v-3.5a4.5 4.5 0 0 1 4.5-4.5h3a4.5 4.5 0 0 1 4.5 4.5V20', ameliorer: 'M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8zM19 4v3M17.5 5.5h3' };
@@ -116,7 +118,7 @@ export function majPortees() {
   const q = $('#blocPhotos'), sans = !photosIA(); if (q && q.hidden !== sans) q.hidden = sans;
   let b = $('#lotPortees'); const l = lotActuel(), c = l && !l.virtuel ? compter(l.id) : null;
   if (!b) { const barre = $('#lotBar'); if (!barre) return; b = document.createElement('section'); b.id = 'lotPortees'; b.hidden = true; barre.after(b); }
-  majChoix(l, q);
+  majChoix(l, q); const vo = $('#voiesLot'), vh = geminiAuto(S()) ? voiesPhotos() : ''; if (vo && vo.dataset.h !== vh) { vo.dataset.h = vh; vo.innerHTML = vh; }
   const v = S().lotQ?.portees, fin = !!l && apres === l.id && v === 'non', n = fin ? photosIADuLot(l.id).length : 0;
   const on = !!c && photosIA() && !document.body.classList.contains('lot-prep') && (fin ? n > 0 : !v && itemsDe(l.id).some(aFaire));
   if (b.hidden !== !on) b.hidden = !on; if (!on) return;
